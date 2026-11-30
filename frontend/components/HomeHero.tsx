@@ -5,9 +5,7 @@ import { Play, Sparkles } from "lucide-react";
 import { Be_Vietnam_Pro } from "next/font/google";
 import Link from "next/link";
 
-// Swap to a file in /public once the video is backed up locally.
-const BG_VIDEO =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260511_131941_d136af49-e243-493a-be14-6ff3f24e09e6.mp4";
+const BG_VIDEO = "/ten-file.mp4";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],

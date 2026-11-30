@@ -57,8 +57,13 @@ async function mintChatGrant(sessionId: string | undefined): Promise<string | nu
 export async function POST(request: NextRequest) {
   // Role from GET /v1/auth/me; any failure fails closed to "public" (anonymous, no persistence).
   const user = await getUser();
-  const role = user?.role ?? "public";
-  const isAuthenticated = role !== "public";
+  // The AI assistant is members-only.
+  if (!user) {
+    return new Response(
+      JSON.stringify({ error: "Bạn cần đăng nhập để hỏi trợ lý AI.", code: "UNAUTHENTICATED" }),
+      { status: 401, headers: { "Content-Type": "application/json" } },
+    );
+  }
 
   let body: ChatRequestBody;
   try {
@@ -84,12 +89,10 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // Persist only when the user is logged in AND the session is server-backed
-  // ("server", or the legacy value still stored in browser localStorage).
+  // Persist only server-backed sessions ("server", or the legacy value still in browser localStorage).
   const persistToServer =
-    isAuthenticated &&
-    (session_source === SERVER_SESSION_SOURCE ||
-      session_source === LEGACY_SERVER_SESSION_SOURCE);
+    session_source === SERVER_SESSION_SOURCE ||
+    session_source === LEGACY_SERVER_SESSION_SOURCE;
   const chatGrant = persistToServer ? await mintChatGrant(session_id) : null;
 
   const stream = new ReadableStream({

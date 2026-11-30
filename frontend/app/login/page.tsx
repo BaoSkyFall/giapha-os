@@ -73,6 +73,12 @@ const resolveMode = (value: string | null): AuthMode => {
   return "login";
 };
 
+/** `?next=` target after login: same-origin absolute paths only (no `//host` or `/\host`). */
+const safeNextPath = (value: string | null): string =>
+  value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")
+    ? value
+    : "/dashboard";
+
 const isPhoneInputLikelyValid = (value: string) => {
   const digits = value.replace(/\D/g, "");
   return digits.length >= 9 && digits.length <= 12;
@@ -189,7 +195,7 @@ export default function LoginPage() {
     setError(null);
     setInfo(null);
     await new Promise((resolve) => window.setTimeout(resolve, 700));
-    router.replace("/dashboard");
+    router.replace(safeNextPath(searchParams.get("next")));
     router.refresh();
   };
 

@@ -380,6 +380,11 @@ export default function AiAdvisorClient({ isAuthenticated, serverSessions }: Pro
         }),
       });
 
+      if (response.status === 401) {
+        // Session expired: the assistant is members-only.
+        window.location.href = "/login?next=/ai-advisor";
+        return;
+      }
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
 
       const reader = response.body.getReader();

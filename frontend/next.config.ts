@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const backendUrl = (process.env.BACKEND_INTERNAL_URL || "http://localhost:4000").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  // Pin the workspace root: a stray lockfile in a parent directory otherwise makes Turbopack
+  // infer the wrong root and serve 404s for every page in dev.
+  turbopack: { root: __dirname },
   images: {
     remotePatterns: [
       {
