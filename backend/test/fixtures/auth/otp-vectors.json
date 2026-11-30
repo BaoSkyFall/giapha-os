@@ -1,0 +1,131 @@
+{
+  "_comment": "Captured from frontend/utils/auth/{otp,reset-grant,phone}.ts with a fixed TEST salt (not prod). Regenerate via scripts/auth/capture-otp-vectors.ts.",
+  "salt": "giapha-test-otp-salt",
+  "hashOtpCode": [
+    {
+      "phoneNumber": "+84900000003",
+      "code": "000000",
+      "hash": "aadcf91010d4d3b16a47ccc22c5c90d587abafe6b13984db92088e5c3b3d96a7"
+    },
+    {
+      "phoneNumber": "+84900000003",
+      "code": "123456",
+      "hash": "c09db6a872faf2f29736dbcdf43a0ab54a5f352de2e4778bf2a50528c1bb337a"
+    },
+    {
+      "phoneNumber": "+84900000003",
+      "code": "987654",
+      "hash": "8b771dc5fb548604e0c1e3a7a50785bf3726c74c47a5bd45afa1d80219814293"
+    },
+    {
+      "phoneNumber": "+84900000003",
+      "code": "req_abc123",
+      "hash": "90ef485c99de7c5fe223a0c84b69ac2d6e619b4f9aeb783bb3103aede3c66550"
+    },
+    {
+      "phoneNumber": "+84900000003",
+      "code": "5f2b1c9e-provider-id",
+      "hash": "95c0bd6bb3e6a19985e4884ff3a65ea33456b23f6405e3f83b5d3a5115eac109"
+    },
+    {
+      "phoneNumber": "+84912345678",
+      "code": "000000",
+      "hash": "1238d8225df79ddbb26d0abeee3fc6ceb51a4b7889c2943d43441164df321c4b"
+    },
+    {
+      "phoneNumber": "+84912345678",
+      "code": "123456",
+      "hash": "ca872c016d364db61e43b345655206a567bdd9a7bf62ae7fb7c6083c18dcdc93"
+    },
+    {
+      "phoneNumber": "+84912345678",
+      "code": "987654",
+      "hash": "9a8520f47d80d17e9d9567175a744602b9572902a406b8195e64a7fd432efc48"
+    },
+    {
+      "phoneNumber": "+84912345678",
+      "code": "req_abc123",
+      "hash": "5f17ffa2d6aaa8324bc7708f5aee9f4d0b3ecdf8ca4f20b081bddeba56a32e4e"
+    },
+    {
+      "phoneNumber": "+84912345678",
+      "code": "5f2b1c9e-provider-id",
+      "hash": "3f8ecbde9127d5903ffee8393c5b493ba35e493196f698a411d480937932416e"
+    },
+    {
+      "phoneNumber": "+841234567890",
+      "code": "000000",
+      "hash": "2736865e5b94b10fc76384cd98725e9f81226a8d4c902fcb290bcea32b8749fc"
+    },
+    {
+      "phoneNumber": "+841234567890",
+      "code": "123456",
+      "hash": "7af6feb5b7da6e7290040ade60c5b9ba1f2e7ac89cbdd3ac57fe3292af90bd7c"
+    },
+    {
+      "phoneNumber": "+841234567890",
+      "code": "987654",
+      "hash": "ee1ed08ca3d3a117e4687d6fccfb157888885a03533ace92a38c111201b121ca"
+    },
+    {
+      "phoneNumber": "+841234567890",
+      "code": "req_abc123",
+      "hash": "c6fdf4aeb604d0f66e93f3d402c0c584773c134660ae956fdd072daa9c335908"
+    },
+    {
+      "phoneNumber": "+841234567890",
+      "code": "5f2b1c9e-provider-id",
+      "hash": "a6e839f4aa5fac00fd862188acc10ce7271750f945438f0309242a26d3b45118"
+    }
+  ],
+  "hashResetGrant": [
+    {
+      "resetGrant": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "hash": "6db34e51a169207756f0599d3e5a9df69fefaac899098a05c36d2136b21497ef"
+    },
+    {
+      "resetGrant": "0123456789abcdef0123456789abcdef0123456789abcdef",
+      "hash": "c38c64bdbb177dd8f3a2004854a26f72b66d81022bb2c7f41187116f6fc9e001"
+    },
+    {
+      "resetGrant": "deadbeef",
+      "hash": "91d6d49568b8af8d70e872e46f0a58fe53bce6cb4f84c33a202cd21810e0c7ac"
+    }
+  ],
+  "normalizeVietnamPhone": [
+    {
+      "input": "0900000003",
+      "output": "+84900000003"
+    },
+    {
+      "input": "+84900000003",
+      "output": "+84900000003"
+    },
+    {
+      "input": "84900000003",
+      "output": "+84900000003"
+    },
+    {
+      "input": " 090 000 0003 ",
+      "output": "+84900000003"
+    },
+    {
+      "input": "0123456789",
+      "output": "+84123456789"
+    }
+  ],
+  "buildOtpAliasEmail": [
+    {
+      "phoneNumber": "+84900000003",
+      "email": "member-84900000003@otp.giapha.local"
+    },
+    {
+      "phoneNumber": "+84912345678",
+      "email": "member-84912345678@otp.giapha.local"
+    },
+    {
+      "phoneNumber": "+841234567890",
+      "email": "member-841234567890@otp.giapha.local"
+    }
+  ]
+}

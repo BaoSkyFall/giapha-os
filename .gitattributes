@@ -1,0 +1,7 @@
+# Deploy scripts, templates and compose files run on Linux: always LF, also on Windows
+# checkouts (core.autocrlf=true would otherwise turn them into CRLF).
+*.sh text eol=lf
+deploy/** text eol=lf
+.github/workflows/*.yml text eol=lf
+# Prisma stores the sha256 of migration.sql in _prisma_migrations: line endings must never change.
+backend/prisma/migrations/**/*.sql text eol=lf

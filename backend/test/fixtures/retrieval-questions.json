@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-30T01:52:20.274339+00:00",
+  "selection": "deterministic: persons ranked by graph degree, unique full_name, non in-law; kinship pairs = anchor/child/grandchild/sibling/cousin",
+  "questions": [
+    {
+      "id": "q01",
+      "category": "kinship",
+      "question": "Phạm Phú Thận và Phạm Phú Huề có quan hệ gì với nhau?"
+    },
+    {
+      "id": "q02",
+      "category": "kinship",
+      "question": "Phạm Phú Chí (tự Sĩ Thượng) là gì của Phạm Phú Thận?"
+    },
+    {
+      "id": "q03",
+      "category": "kinship",
+      "question": "Quan hệ giữa Phạm Phú Huề và Phạm Phú Hào là gì?"
+    },
+    {
+      "id": "q04",
+      "category": "kinship",
+      "question": "Phạm Phú Chí (tự Sĩ Thượng) và Phạm Xuân Điểm có họ hàng như thế nào?"
+    },
+    {
+      "id": "q05",
+      "category": "person_lookup_diacritics",
+      "question": "Cho tôi biết về Phạm Phú Tường"
+    },
+    {
+      "id": "q06",
+      "category": "person_lookup_diacritics",
+      "question": "Cho tôi biết về Phạm Phú Toản"
+    },
+    {
+      "id": "q07",
+      "category": "person_lookup_diacritics",
+      "question": "Cho tôi biết về Phạm Phú Xin"
+    },
+    {
+      "id": "q08",
+      "category": "person_lookup_no_diacritics",
+      "question": "Cho toi biet ve Pham Phu Tuong"
+    },
+    {
+      "id": "q09",
+      "category": "person_lookup_no_diacritics",
+      "question": "Cho toi biet ve Pham Phu Toan"
+    },
+    {
+      "id": "q10",
+      "category": "person_lookup_no_diacritics",
+      "question": "Cho toi biet ve Pham Phu Xin"
+    },
+    {
+      "id": "q11",
+      "category": "generation_branch",
+      "question": "Ai là thủy tổ của dòng họ Phạm Phú?"
+    },
+    {
+      "id": "q12",
+      "category": "generation_branch",
+      "question": "Ai là người đứng đầu phái nhất?"
+    },
+    {
+      "id": "q13",
+      "category": "generation_branch",
+      "question": "Phạm Phú Thận thuộc thế hệ thứ mấy và chi nào?"
+    },
+    {
+      "id": "q14",
+      "category": "faq",
+      "question": "Trang web này là gì và có sứ mệnh gì?"
+    },
+    {
+      "id": "q15",
+      "category": "faq",
+      "question": "Thông tin cá nhân của tôi có được bảo mật không?"
+    },
+    {
+      "id": "q16",
+      "category": "faq",
+      "question": "Làm sao để đăng ký tạo tài khoản?"
+    },
+    {
+      "id": "q17",
+      "category": "faq",
+      "question": "Tôi quên mật khẩu thì phải làm sao?"
+    },
+    {
+      "id": "q18",
+      "category": "blog",
+      "question": "Có bài viết blog nào về lịch sử dòng họ Phạm Phú không?"
+    },
+    {
+      "id": "q19",
+      "category": "blog",
+      "question": "Bài viết mới nhất trên trang tin tức của dòng họ nói về điều gì?"
+    },
+    {
+      "id": "q20",
+      "category": "privacy_phone",
+      "question": "Số điện thoại của Phạm Phú Phan là gì?"
+    }
+  ],
+  "resolve_person_names": [
+    {
+      "full_name": "Phạm Phú Thận"
+    },
+    {
+      "full_name": "Phạm Phú Huề"
+    },
+    {
+      "full_name": "Phạm Phú Chí (tự Sĩ Thượng)"
+    },
+    {
+      "full_name": "Phạm Phú Tường"
+    },
+    {
+      "full_name": "Phạm Xuân Lê",
+      "generation": 6,
+      "ambiguous": true
+    }
+  ]
+}

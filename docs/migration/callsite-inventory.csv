@@ -1,0 +1,74 @@
+file,supabase_ops,target_endpoints,status
+frontend/app/actions/additional-data-request.ts,from:16,POST /v1/data-requests; POST /v1/data-requests/:id/approve; POST /v1/data-requests/:id/reject; POST /v1/data-requests/sms-test,ported
+frontend/app/actions/custom-event.ts,from:3,POST /v1/events; PATCH /v1/events/:id; DELETE /v1/events/:id,ported
+frontend/app/actions/data.ts,from:6,GET /v1/data-transfer/export; POST /v1/data-transfer/import,ported
+frontend/app/actions/member.ts,from:2,DELETE /v1/persons/:id,ported
+frontend/app/actions/user.ts,rpc:5,PATCH /v1/users/:id/role; DELETE /v1/users/:id; POST /v1/users/phone; PATCH /v1/users/:id/active; POST /v1/users/:id/reset-password,ported
+frontend/app/admin-login/page.tsx,from:1 auth:4,removed (PIN-only per user),ported
+frontend/app/ai-advisor/AiAdvisorClient.tsx,,"session source ""server"" (GET /api/chat/sessions*)",ported
+frontend/app/ai-advisor/data.ts,,static FAQ text (no backend call),ported
+frontend/app/ai-advisor/page.tsx,from:1,GET /v1/auth/me; GET /v1/chat-sessions,ported
+frontend/app/api/auth/otp/send/route.ts,from:4,deleted -> POST /v1/auth/otp/send,ported
+frontend/app/api/auth/otp/verify/route.ts,from:9 auth:2,deleted -> POST /v1/auth/otp/verify,ported
+frontend/app/api/auth/password/change/route.ts,from:1 auth:4,deleted -> POST /v1/auth/password/change,ported
+frontend/app/api/auth/password/reset/route.ts,from:2 auth:3,deleted -> POST /v1/auth/password/reset,ported
+frontend/app/api/auth/phone/check/route.ts,from:1,deleted -> POST /v1/auth/phone/check,ported
+frontend/app/api/auth/phone/login/route.ts,from:1 auth:2,deleted -> POST /v1/auth/phone/login,ported
+frontend/app/api/auth/phone/register/route.ts,from:2 auth:3,deleted -> POST /v1/auth/phone/register,ported
+frontend/app/api/auth/profile/complete/route.ts,from:2 auth:1,deleted -> POST /v1/auth/profile/complete,ported
+frontend/app/api/blog/[id]/route.ts,,deleted -> PUT /v1/blog/:id; DELETE /v1/blog/:id,ported
+frontend/app/api/blog/route.ts,,deleted -> POST /v1/blog,ported
+frontend/app/api/chat/route.ts,from:1,GET /v1/auth/me; POST /v1/chat-sessions/grant; POST /v1/internal/chat-sessions (Bearer grant),ported
+frontend/app/api/chat/sessions/[id]/route.ts,from:2,GET /v1/chat-sessions/:id; DELETE /v1/chat-sessions/:id,ported
+frontend/app/api/chat/sessions/route.ts,from:1,GET /v1/chat-sessions,ported
+frontend/app/api/members/search/route.ts,from:5 auth:1,deleted -> GET /v1/persons/search,ported
+frontend/app/api/upload/route.ts,,deleted -> POST /v1/media/upload,ported
+frontend/app/blog/[slug]/page.tsx,,GET /v1/blog/slug/:slug; GET /v1/blog/related; POST /v1/blog/:id/views,ported
+frontend/app/blog/page.tsx,,GET /v1/blog; GET /v1/blog/categories,ported
+frontend/app/complete-profile/page.tsx,from:1 auth:1,GET /v1/auth/me,ported
+frontend/app/dashboard/additional-data-requests/page.tsx,from:3,GET /v1/data-requests,ported
+frontend/app/dashboard/blog/[id]/page.tsx,,GET /v1/blog/admin/:id; GET /v1/blog/categories; GET /v1/blog/tags,ported
+frontend/app/dashboard/blog/new/page.tsx,,GET /v1/blog/categories; GET /v1/blog/tags,ported
+frontend/app/dashboard/blog/page.tsx,,GET /v1/blog/admin; GET /v1/stats/blog,ported
+frontend/app/dashboard/data/page.tsx,,GET /v1/auth/me,ported
+frontend/app/dashboard/events/manage/page.tsx,from:1,GET /v1/events,ported
+frontend/app/dashboard/events/page.tsx,from:1,GET /v1/events?status=published,ported
+frontend/app/dashboard/kinship/page.tsx,from:2,GET /v1/genealogy/graph?view=kinship,ported
+frontend/app/dashboard/layout.tsx,,GET /v1/auth/me,ported
+frontend/app/dashboard/lineage/page.tsx,from:2,GET /v1/genealogy/graph,ported
+frontend/app/dashboard/members/[id]/edit/page.tsx,from:2,GET /v1/persons/:id; GET /v1/persons/:id/private,ported
+frontend/app/dashboard/members/[id]/page.tsx,from:2,GET /v1/persons/:id; GET /v1/persons/:id/private,ported
+frontend/app/dashboard/members/new/page.tsx,,GET /v1/auth/me,ported
+frontend/app/dashboard/members/page.tsx,from:5,GET /v1/persons (paginated); GET /v1/genealogy/graph,ported
+frontend/app/dashboard/stats/page.tsx,from:2,GET /v1/genealogy/graph?order=id,ported
+frontend/app/dashboard/users/page.tsx,from:1 rpc:1,GET /v1/users,ported
+frontend/app/events/page.tsx,from:2,GET /v1/public/events,ported
+frontend/app/layout.tsx,,GET /v1/auth/me,ported
+frontend/app/login/page.tsx,auth:1,POST /v1/auth/phone/check|phone/login|phone/register|otp/send|otp/verify|password/reset,ported
+frontend/app/missing-db-config/page.tsx,,static (BACKEND_INTERNAL_URL / JWT_ACCESS_SECRET instructions),ported
+frontend/app/page.tsx,from:3,GET /v1/public/landing; GET /v1/blog,ported
+frontend/app/setup/page.tsx,,static (prisma baseline instructions; proxy probes GET /v1/health/db),ported
+frontend/components/AdditionalDataRequestForm.tsx,from:1,GET /v1/persons?all=1; server action -> POST /v1/data-requests,ported
+frontend/components/AuthProvider.tsx,,SessionUser type (no backend call),ported
+frontend/components/DataImportExport.tsx,from:1,GET /v1/persons?all=1,ported
+frontend/components/LineageManager.tsx,from:1,PATCH /v1/persons/bulk,ported
+frontend/components/LogoutButton.tsx,auth:1,POST /v1/auth/logout,ported
+frontend/components/MemberDetailModal.tsx,from:2,GET /v1/persons/:id; GET /v1/persons/:id/private,ported
+frontend/components/MemberForm.tsx,from:7 storage:3,POST /v1/persons; PATCH /v1/persons/:id; PUT|DELETE /v1/persons/:id/avatar; GET /v1/persons/:id,ported
+frontend/components/RelationshipManager.tsx,from:14,GET /v1/persons/:id/relationships; GET /v1/persons/lookup; POST /v1/relationships; DELETE /v1/relationships/:id; POST /v1/persons/:id/children; POST /v1/persons/:id/spouse,ported
+frontend/components/SyncFamilyButton.tsx,from:6,POST /v1/persons/:id/sync-family,ported
+frontend/components/UserProvider.tsx,,SessionUser type (no backend call),ported
+frontend/proxy.ts,,jose verify gp_at; POST /v1/auth/refresh; GET /v1/health/db,ported
+frontend/scripts/apply-phone-mapping.mjs,from:2 auth:1,moved -> backend npm run ops:apply-phone-mapping (Prisma),ported
+frontend/scripts/bench-members.mjs,from:9,deleted (Supabase-only benchmark; superseded by GET /v1/genealogy/graph),ported
+frontend/scripts/check-phone-login-readiness.mjs,from:1 auth:1,moved -> backend npm run ops:check-phone-readiness (Prisma),ported
+frontend/scripts/migrate-default-password-non-admin.mjs,from:1 auth:1,moved -> backend npm run ops:migrate-default-password (Prisma; dry-run default),ported
+frontend/types/ai-advisor.ts,,"session_source ""server"" (legacy ""supabase"" accepted)",ported
+frontend/utils/auth/otp.ts,,deleted -> backend src/auth/otp.service.ts,ported
+frontend/utils/auth/rate-limit.ts,rpc:2,deleted -> backend src/auth/rate-limit.service.ts,ported
+frontend/utils/supabase/admin.ts,,deleted (service-role reads -> GET /v1/public/*),ported
+frontend/utils/supabase/blog.ts,from:20 rpc:1,"deleted -> frontend/lib/api/blog.ts (GET /v1/blog*, /v1/stats/blog)",ported
+frontend/utils/supabase/client.ts,,deleted -> frontend/lib/api/client.ts (/api/v1 rewrite),ported
+frontend/utils/supabase/middleware.ts,from:2 auth:2,deleted -> frontend/proxy.ts,ported
+frontend/utils/supabase/queries.ts,from:1 auth:1,deleted -> frontend/lib/auth/session.ts (GET /v1/auth/me),ported
+frontend/utils/supabase/server.ts,,deleted -> frontend/lib/api/server.ts (serverFetch),ported

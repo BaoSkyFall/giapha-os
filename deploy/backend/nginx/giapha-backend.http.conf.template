@@ -1,0 +1,69 @@
+# giapha-backend: HTTP-only form, used until the Let's Encrypt certificate exists.
+# Rendered by deploy/backend/scripts/install-nginx.sh -> /etc/nginx/sites-available/giapha-backend
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __API_DOMAIN__;
+
+    include __REALIP_SNIPPET__;
+    server_tokens off;
+    client_max_body_size 12m;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root __ACME_ROOT__;
+        default_type text/plain;
+    }
+
+    # AI service endpoints are never public: the AI service on this host calls
+    # http://127.0.0.1:4310/v1/ai/... directly. Case-insensitive, duplicate-slash safe.
+    location ~* ^/v1/+ai(/|$) {
+        return 403;
+    }
+
+    # Everything else, including /v1/internal/ (Vercel frontend -> chat-sessions with a grant).
+    location / {
+        proxy_pass __API_UPSTREAM__;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Client IP as nginx sees it (Cloudflare real-IP restored); never a client-sent chain.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # Never let CDN client-IP headers reach the API (x-giapha-* pass through; the backend
+        # trusts them only with the edge secret).
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header X-Vercel-Forwarded-For "";
+        proxy_set_header Fly-Client-IP "";
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __LOGS_DOMAIN__;
+
+    include __REALIP_SNIPPET__;
+    server_tokens off;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root __ACME_ROOT__;
+        default_type text/plain;
+    }
+
+    location / {
+        auth_basic "GiaPha logs";
+        auth_basic_user_file __HTPASSWD_FILE__;
+
+        proxy_pass __DOZZLE_UPSTREAM__;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
