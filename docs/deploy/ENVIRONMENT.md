@@ -4,7 +4,7 @@ Source of truth for `.github/workflows/backend-deploy.yml` (GitHub Environment n
 **`environment`**, Settings -> Environments) and for the Vercel frontend project.
 Runbook: [`deploy/backend/README.md`](../../deploy/backend/README.md).
 
-- **secret** = GitHub Environment *secret*; **variable** = GitHub Environment *variable*. Where the
+- **secret** = GitHub *secret*; **variable** = GitHub *variable* (repository or Environment level). Every value is read as `secrets.X || vars.X`, so either tab works; the
   workflow reads `secrets.X || vars.X`, either works; prefer the column shown.
 - "Required" = the deploy job fails fast when it is empty. Values with a default may be left unset.
 - Runtime values are written to `/srv/giapha/backend/runtime/.env` as `NAME='value'`. **No value may

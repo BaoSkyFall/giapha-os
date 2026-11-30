@@ -79,50 +79,50 @@ jobs:
       DOZZLE_BASIC_AUTH_USER: ${{ secrets.DOZZLE_BASIC_AUTH_USER || vars.DOZZLE_BASIC_AUTH_USER }}
       DOZZLE_BASIC_AUTH_PASSWORD: ${{ secrets.DOZZLE_BASIC_AUTH_PASSWORD }}
       CERTBOT_EMAIL: ${{ secrets.CERTBOT_EMAIL || vars.CERTBOT_EMAIL }}
-      API_DOMAIN: ${{ vars.API_DOMAIN || 'api.tocphamphu.com' }}
-      LOGS_DOMAIN: ${{ vars.LOGS_DOMAIN || 'logs.tocphamphu.com' }}
+      API_DOMAIN: ${{ secrets.API_DOMAIN || vars.API_DOMAIN || 'api.tocphamphu.com' }}
+      LOGS_DOMAIN: ${{ secrets.LOGS_DOMAIN || vars.LOGS_DOMAIN || 'logs.tocphamphu.com' }}
       GIT_SHA: ${{ github.sha }}
       # ---- backend runtime (backend/src/config/env.ts + direct process.env reads) ----
-      NODE_ENV: ${{ vars.NODE_ENV || 'production' }}
-      FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN || 'https://tocphamphu.com' }}
-      APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+      NODE_ENV: ${{ secrets.NODE_ENV || vars.NODE_ENV || 'production' }}
+      FRONTEND_ORIGIN: ${{ secrets.FRONTEND_ORIGIN || vars.FRONTEND_ORIGIN || 'https://tocphamphu.com' }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL || vars.APP_BASE_URL }}
       JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
-      JWT_ACCESS_TTL_SECONDS: ${{ vars.JWT_ACCESS_TTL_SECONDS || 900 }}
-      REFRESH_TTL_DAYS: ${{ vars.REFRESH_TTL_DAYS || 30 }}
-      REFRESH_REUSE_GRACE_SECONDS: ${{ vars.REFRESH_REUSE_GRACE_SECONDS || 30 }}
-      COOKIE_SECURE: ${{ vars.COOKIE_SECURE || 'true' }}
+      JWT_ACCESS_TTL_SECONDS: ${{ secrets.JWT_ACCESS_TTL_SECONDS || vars.JWT_ACCESS_TTL_SECONDS || 900 }}
+      REFRESH_TTL_DAYS: ${{ secrets.REFRESH_TTL_DAYS || vars.REFRESH_TTL_DAYS || 30 }}
+      REFRESH_REUSE_GRACE_SECONDS: ${{ secrets.REFRESH_REUSE_GRACE_SECONDS || vars.REFRESH_REUSE_GRACE_SECONDS || 30 }}
+      COOKIE_SECURE: ${{ secrets.COOKIE_SECURE || vars.COOKIE_SECURE || 'true' }}
       CHAT_GRANT_SECRET: ${{ secrets.CHAT_GRANT_SECRET }}
-      CHAT_GRANT_TTL_SECONDS: ${{ vars.CHAT_GRANT_TTL_SECONDS || 3600 }}
+      CHAT_GRANT_TTL_SECONDS: ${{ secrets.CHAT_GRANT_TTL_SECONDS || vars.CHAT_GRANT_TTL_SECONDS || 3600 }}
       EDGE_SHARED_SECRET: ${{ secrets.EDGE_SHARED_SECRET }}
       OTP_CODE_SALT: ${{ secrets.OTP_CODE_SALT }}
       RESET_GRANT_PEPPER: ${{ secrets.RESET_GRANT_PEPPER }}
       AI_SNAPSHOT_SERVICE_KEY: ${{ secrets.AI_SNAPSHOT_SERVICE_KEY }}
-      AI_SERVICE_URL: ${{ vars.AI_SERVICE_URL || 'http://host.docker.internal:5000' }}
+      AI_SERVICE_URL: ${{ secrets.AI_SERVICE_URL || vars.AI_SERVICE_URL || 'http://host.docker.internal:5000' }}
       AI_ADMIN_API_KEY: ${{ secrets.AI_ADMIN_API_KEY }}
-      AI_RELOAD_ENABLED: ${{ vars.AI_RELOAD_ENABLED || 'false' }}
-      AI_RELOAD_DEBOUNCE_MS: ${{ vars.AI_RELOAD_DEBOUNCE_MS || 30000 }}
-      AI_RELOAD_MAX_WAIT_MS: ${{ vars.AI_RELOAD_MAX_WAIT_MS || 120000 }}
-      AI_VECTOR_SEARCH_MODE: ${{ vars.AI_VECTOR_SEARCH_MODE || 'exact' }}
-      AI_DOCUMENTS_BODY_LIMIT: ${{ vars.AI_DOCUMENTS_BODY_LIMIT || '64mb' }}
-      OTP_GATEWAY_MODE: ${{ vars.OTP_GATEWAY_MODE || 'live' }}
+      AI_RELOAD_ENABLED: ${{ secrets.AI_RELOAD_ENABLED || vars.AI_RELOAD_ENABLED || 'false' }}
+      AI_RELOAD_DEBOUNCE_MS: ${{ secrets.AI_RELOAD_DEBOUNCE_MS || vars.AI_RELOAD_DEBOUNCE_MS || 30000 }}
+      AI_RELOAD_MAX_WAIT_MS: ${{ secrets.AI_RELOAD_MAX_WAIT_MS || vars.AI_RELOAD_MAX_WAIT_MS || 120000 }}
+      AI_VECTOR_SEARCH_MODE: ${{ secrets.AI_VECTOR_SEARCH_MODE || vars.AI_VECTOR_SEARCH_MODE || 'exact' }}
+      AI_DOCUMENTS_BODY_LIMIT: ${{ secrets.AI_DOCUMENTS_BODY_LIMIT || vars.AI_DOCUMENTS_BODY_LIMIT || '64mb' }}
+      OTP_GATEWAY_MODE: ${{ secrets.OTP_GATEWAY_MODE || vars.OTP_GATEWAY_MODE || 'live' }}
       OTP_GATEWAY_API_KEY: ${{ secrets.OTP_GATEWAY_API_KEY }}
       SPEEDSMS_ACCESS_TOKEN: ${{ secrets.SPEEDSMS_ACCESS_TOKEN }}
-      OTP_GATEWAY_REQUEST_URL: ${{ vars.OTP_GATEWAY_REQUEST_URL }}
-      OTP_GATEWAY_VERIFY_URL: ${{ vars.OTP_GATEWAY_VERIFY_URL }}
-      MEDIA_DRIVER: ${{ vars.MEDIA_DRIVER || 'cloudinary' }}
+      OTP_GATEWAY_REQUEST_URL: ${{ secrets.OTP_GATEWAY_REQUEST_URL || vars.OTP_GATEWAY_REQUEST_URL }}
+      OTP_GATEWAY_VERIFY_URL: ${{ secrets.OTP_GATEWAY_VERIFY_URL || vars.OTP_GATEWAY_VERIFY_URL }}
+      MEDIA_DRIVER: ${{ secrets.MEDIA_DRIVER || vars.MEDIA_DRIVER || 'cloudinary' }}
       CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
-      APPROVAL_SMS_ENABLED: ${{ vars.APPROVAL_SMS_ENABLED || 'false' }}
-      APPROVAL_SMS_ENDPOINT: ${{ vars.APPROVAL_SMS_ENDPOINT }}
+      APPROVAL_SMS_ENABLED: ${{ secrets.APPROVAL_SMS_ENABLED || vars.APPROVAL_SMS_ENABLED || 'false' }}
+      APPROVAL_SMS_ENDPOINT: ${{ secrets.APPROVAL_SMS_ENDPOINT || vars.APPROVAL_SMS_ENDPOINT }}
       APPROVAL_SMS_API_KEY: ${{ secrets.APPROVAL_SMS_API_KEY }}
-      APPROVAL_SMS_AUTH_HEADER: ${{ vars.APPROVAL_SMS_AUTH_HEADER }}
-      APPROVAL_SMS_PHONE_FIELD: ${{ vars.APPROVAL_SMS_PHONE_FIELD }}
-      APPROVAL_SMS_MESSAGE_FIELD: ${{ vars.APPROVAL_SMS_MESSAGE_FIELD }}
-      APPROVAL_SMS_PHONE_FORMAT: ${{ vars.APPROVAL_SMS_PHONE_FORMAT }}
-      ADDITIONAL_DATA_REQUEST_SMS_TEST_PHONE: ${{ vars.ADDITIONAL_DATA_REQUEST_SMS_TEST_PHONE }}
-      POSTGRES_DB: ${{ vars.POSTGRES_DB || 'giapha' }}
-      POSTGRES_USER: ${{ vars.POSTGRES_USER || 'giapha' }}
+      APPROVAL_SMS_AUTH_HEADER: ${{ secrets.APPROVAL_SMS_AUTH_HEADER || vars.APPROVAL_SMS_AUTH_HEADER }}
+      APPROVAL_SMS_PHONE_FIELD: ${{ secrets.APPROVAL_SMS_PHONE_FIELD || vars.APPROVAL_SMS_PHONE_FIELD }}
+      APPROVAL_SMS_MESSAGE_FIELD: ${{ secrets.APPROVAL_SMS_MESSAGE_FIELD || vars.APPROVAL_SMS_MESSAGE_FIELD }}
+      APPROVAL_SMS_PHONE_FORMAT: ${{ secrets.APPROVAL_SMS_PHONE_FORMAT || vars.APPROVAL_SMS_PHONE_FORMAT }}
+      ADDITIONAL_DATA_REQUEST_SMS_TEST_PHONE: ${{ secrets.ADDITIONAL_DATA_REQUEST_SMS_TEST_PHONE || vars.ADDITIONAL_DATA_REQUEST_SMS_TEST_PHONE }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB || vars.POSTGRES_DB || 'giapha' }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER || vars.POSTGRES_USER || 'giapha' }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
     steps:
       - name: Validate production environment values
