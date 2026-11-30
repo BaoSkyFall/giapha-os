@@ -4,10 +4,12 @@ import { useUser } from "@/components/UserProvider";
 import {
   BarChart3,
   CalendarDays,
+  ChartColumnBig,
   Database,
   FileText,
   Import,
   MessageSquareMore,
+  MessagesSquare,
   Settings,
 } from "lucide-react";
 import Link from "next/link";
@@ -32,6 +34,18 @@ const adminItems: NavItem[] = [
     href: "/dashboard/users",
     label: "Quản lý người dùng",
     icon: <Settings className="size-5" />,
+  },
+  {
+    key: "chat-history",
+    href: "/dashboard/chat-history",
+    label: "Lịch sử chat AI",
+    icon: <MessagesSquare className="size-5" />,
+  },
+  {
+    key: "chat-stats",
+    href: "/dashboard/chat-stats",
+    label: "Thống kê chat AI",
+    icon: <ChartColumnBig className="size-5" />,
   },
   {
     key: "additional-data-requests",

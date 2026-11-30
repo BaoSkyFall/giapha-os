@@ -46,6 +46,8 @@ export const AUTHZ = {
   'chatSessions.own': SIGNED_IN,
   // dashboard family stats: every signed-in role
   'stats.read': SIGNED_IN,
+  // admin AI chat history (every member's chat_sessions: read + hard delete) and chat stats
+  'chatHistory.admin': ADMINS,
 } as const satisfies Record<string, readonly Principal[]>;
 
 export type AuthzKey = keyof typeof AUTHZ;
@@ -140,4 +142,10 @@ export const AUTHZ_ROUTES: AuthzRoute[] = [
   { key: 'chatSessions.own', method: 'POST', path: '/chat-sessions/grant', body: {} },
   // ---- stats (3g)
   { key: 'stats.read', method: 'GET', path: '/stats/family' },
+  // ---- admin chat history + stats
+  { key: 'chatHistory.admin', method: 'GET', path: '/admin/chat-history/members?limit=1' },
+  { key: 'chatHistory.admin', method: 'GET', path: '/admin/chat-history/members/:id/sessions' },
+  { key: 'chatHistory.admin', method: 'GET', path: '/admin/chat-history/sessions/:id' },
+  { key: 'chatHistory.admin', method: 'DELETE', path: '/admin/chat-history/sessions/:id' },
+  { key: 'chatHistory.admin', method: 'GET', path: '/admin/chat-history/stats?days=7' },
 ];

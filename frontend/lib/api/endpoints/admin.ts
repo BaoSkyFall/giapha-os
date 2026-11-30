@@ -31,3 +31,11 @@ export const chatSessionsEndpoints = {
 export const healthEndpoints = {
   db: "/health/db",
 } as const;
+
+export const adminChatHistoryEndpoints = {
+  members: "/admin/chat-history/members",
+  memberSessions: (userId: string) =>
+    `/admin/chat-history/members/${encodeURIComponent(userId)}/sessions`,
+  session: (id: string) => `/admin/chat-history/sessions/${encodeURIComponent(id)}`,
+  stats: "/admin/chat-history/stats",
+} as const;
