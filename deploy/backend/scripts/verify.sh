@@ -21,7 +21,15 @@ if ss -ltnH | awk '{print $4}' | grep -Ev '^(127\.0\.0\.1|\[::1\]):' \
   exit 1
 fi
 
-if compose_cmd port postgres 5432 >/dev/null 2>&1; then
+# `docker compose port` exits 0 even when nothing is published (prints "invalid IP:0"),
+# so inspect the container's host bindings instead.
+pg_container="$(compose_cmd ps -q postgres 2>/dev/null | head -n1)"
+pg_published=""
+if [ -n "$pg_container" ]; then
+  pg_published="$(docker inspect "$pg_container" \
+    --format '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}' 2>/dev/null || true)"
+fi
+if [ -n "${pg_published// /}" ]; then
   echo "Postgres is published to the host; it must stay on the compose network only" >&2
   exit 1
 fi
