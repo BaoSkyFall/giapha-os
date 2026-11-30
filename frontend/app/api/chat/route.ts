@@ -14,6 +14,8 @@ import {
 import { NextRequest } from "next/server";
 
 const BACK_END_AI_URL = process.env.BACK_END_AI_URL ?? "http://localhost:5000";
+/** Shared secret the AI service requires on /chat (its AI_CHAT_API_KEY). */
+const AI_CHAT_API_KEY = process.env.AI_CHAT_API_KEY;
 
 const SIMULATED_STEPS: Array<{ step: AgentStep; label: string; at: number }> = [
   { step: "parsing",   label: "Đang phân tích câu hỏi...",         at: 300  },
@@ -104,7 +106,10 @@ export async function POST(request: NextRequest) {
         // Fire backend request immediately
         const backendPromise = fetch(`${BACK_END_AI_URL}/chat`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(AI_CHAT_API_KEY ? { "X-AI-Chat-Key": AI_CHAT_API_KEY } : {}),
+          },
           body: JSON.stringify({
             question: message,
             ...(historyMessages.length > 0 ? { messages: historyMessages } : {}),

@@ -111,6 +111,7 @@ variable** (the frontend no longer talks to Supabase). Variables read by `fronte
 | `JWT_ACCESS_SECRET` | yes (Sensitive) | yes | - | **same value as the backend** | `proxy.ts` verifies the `gp_at` cookie. |
 | `EDGE_SHARED_SECRET` | yes (Sensitive) | yes | - | **same value as the backend** | Sent as `x-giapha-edge-secret` with `x-giapha-client-ip` by `proxy.ts` (`/api/v1/*` rewrites), `serverFetch` and `/api/chat`. Without it the backend sees only Vercel's IP. |
 | `BACK_END_AI_URL` | no | yes (AI chat) | current prod value | - | `app/api/chat/route.ts` -> AI service `/chat`. Keep today's value. |
+| `AI_CHAT_API_KEY` | yes (Sensitive) | yes (AI chat) | - | **same value as the AI repo's `AI_CHAT_API_KEY` secret** | Sent as `X-AI-Chat-Key` by `/api/chat`; the AI service rejects `/chat` without it, so only logged-in members (via `/api/chat`) can use the assistant. |
 | `SITE_NAME` | no | no | `Tộc Phạm Phú` | - | `app/config.ts`. |
 | `DEMO_DOMAIN` | no | no | `giapha-os.homielab.com` | - | `app/config.ts`; only matters for the demo deployment. |
 | `EXAMPLE_EMAIL` / `EXAMPLE_PASSWORD` | no | no | empty | - | `app/config.ts` (demo login hint). Leave empty in production. |
