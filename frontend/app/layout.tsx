@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import NavigationProgress from "@/components/NavigationProgress";
 import AiChatWidget from "@/components/AiChatWidget";
+import { Analytics } from "@vercel/analytics/next";
 import { getUser, getProfile } from "@/lib/auth/session";
 import config from "./config";
 import "./globals.css";
@@ -70,6 +71,7 @@ export default async function RootLayout({
           {children}
           <AiChatWidget />
         </AuthProvider>
+        <Analytics />
       </body>
     </html>
   );
