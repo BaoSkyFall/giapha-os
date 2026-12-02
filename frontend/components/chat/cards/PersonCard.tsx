@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarHeart, MapPin, Users } from "lucide-react";
+import { ArrowUpRight, CalendarHeart, GitFork, MapPin, Users } from "lucide-react";
 import type { PersonProfileData } from "@/types/ai-advisor";
-import { profileHref } from "@/lib/ai/structured";
+import { profileHref, treeHref } from "@/lib/ai/structured";
 import { deathAnniversaryText, displayName, initialOf, personMeta, safeAvatarUrl } from "./format";
+import MiniFamilyTree from "./MiniFamilyTree";
 
 interface PersonCardProps {
   person: PersonProfileData;
@@ -89,6 +90,7 @@ function factsOf(p: PersonProfileData): Fact[] {
 export default function PersonCard({ person, compact }: PersonCardProps) {
   const facts = compact ? [] : factsOf(person);
   const thanChu = compact ? null : person.than_chu?.trim();
+  const fullTreeHref = treeHref(person.id);
   return (
     <div className="@container flex flex-col gap-3.5" data-testid="person-card">
       <PersonHeader person={person} />
@@ -115,6 +117,28 @@ export default function PersonCard({ person, compact }: PersonCardProps) {
             </div>
           ))}
         </dl>
+      )}
+      {!compact && fullTreeHref && (
+        <section aria-label="Cây gia phả 1 đời" className="flex flex-col gap-2" data-testid="person-mini-tree">
+          <MiniFamilyTree
+            root={{
+              id: person.id,
+              full_name: displayName(person),
+              gender: person.gender ?? undefined,
+              generation: person.generation,
+              birth_year: person.birth_year,
+              is_deceased: person.is_deceased ?? undefined,
+              avatar_url: safeAvatarUrl(person.avatar_url) ?? null,
+            }}
+          />
+          <Link
+            href={fullTreeHref}
+            className="inline-flex w-fit items-center gap-1.5 rounded-[10px] border border-altar-wood/15 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-stone-700 transition-colors hover:border-heritage-red/40 hover:text-heritage-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-heritage-red"
+          >
+            <GitFork className="size-3.5 text-heritage-red" aria-hidden />
+            Xem cây gia phả
+          </Link>
+        </section>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StructuredAnswer from "@/components/chat/cards/StructuredAnswer";
 
@@ -13,7 +13,7 @@ describe("StructuredAnswer (shared fixtures)", () => {
   it("person: header, profile link via profileHref, Thần chủ and fact grid", () => {
     render(<StructuredAnswer payload={load("person")} content="x" />);
     const card = screen.getByTestId("person-card");
-    expect(within(card).getByText("Cụ Phạm Phú Thần Chủ Mẫu")).toBeInTheDocument();
+    expect(within(within(card).getByTestId("person-card-header")).getByText("Cụ Phạm Phú Thần Chủ Mẫu")).toBeInTheDocument();
     expect(within(card).getByText(/Đời 9 · tự là Văn Mẫu · Phái Nhất/)).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: /Xem hồ sơ/ })).toHaveAttribute(
       "href",
@@ -30,7 +30,7 @@ describe("StructuredAnswer (shared fixtures)", () => {
   it("person_public_living: only present fields, no fact grid", () => {
     render(<StructuredAnswer payload={load("person_public_living")} content="x" />);
     const card = screen.getByTestId("person-card");
-    expect(within(card).getByText("Phạm Phú Kiểm B")).toBeInTheDocument();
+    expect(within(within(card).getByTestId("person-card-header")).getByText("Phạm Phú Kiểm B")).toBeInTheDocument();
     for (const fact of ["than_chu", "mo_phan", "gio", "hau_due"]) {
       expect(card.querySelector(`[data-fact="${fact}"]`)).toBeNull();
     }
@@ -180,6 +180,41 @@ describe("StructuredAnswer (shared fixtures)", () => {
       expect(screen.getByTestId("structured-answer")).toBeInTheDocument();
       expect(screen.queryByTestId("person-card")).toBeNull();
       unmount();
+    }
+  });
+});
+
+describe("PersonCard mini family tree (PR #3 review)", () => {
+  it("shows the person as root with one generation of children and links the full tree", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          relationships: [
+            { direction: "child", targetPerson: { id: "22222222-2222-4222-8222-222222222222", full_name: "Phạm Phú Con Một", gender: "male" } },
+            { direction: "parent", targetPerson: { id: "33333333-3333-4333-8333-333333333333", full_name: "Phạm Phú Cha", gender: "male" } },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(<StructuredAnswer payload={load("person")} content="x" />);
+      const tree = screen.getByTestId("person-mini-tree");
+      expect(await within(tree).findByText("Phạm Phú Con Một")).toBeInTheDocument();
+      expect(within(tree).queryByText("Phạm Phú Cha")).toBeNull();
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/v1/persons/11111111-1111-4111-8111-111111111111/relationships",
+        expect.anything(),
+      );
+      await waitFor(() =>
+        expect(within(tree).getByRole("link", { name: /Xem cây gia phả/ })).toHaveAttribute(
+          "href",
+          "/dashboard/members?view=tree&rootId=11111111-1111-4111-8111-111111111111",
+        ),
+      );
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });
