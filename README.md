@@ -1,206 +1,162 @@
-# Tộc Phạm Phú (Gia Phả Open Source)
+# Tộc Phạm Phú — Gia phả số
 
-Đây là mã nguồn mở cho ứng dụng quản lý gia phả dòng họ, cung cấp giao diện trực quan để xem sơ đồ phả hệ, quản lý thành viên và tìm kiếm danh xưng.
+Ứng dụng quản lý gia phả dòng họ, đang chạy tại [tocphamphu.com](https://tocphamphu.com). Con cháu ở nhiều nơi cùng xem sơ đồ phả hệ, tra cứu danh xưng, theo dõi ngày giỗ, đọc tin tức dòng họ và hỏi **Trợ lý AI** về gia phả. Dữ liệu do chính dòng họ tự lưu trữ.
 
-Dự án ra đời từ nhu cầu thực tế: cần một hệ thống Cloud để con cháu ở nhiều nơi có thể cùng cập nhật thông tin (kết hôn, sinh con...), thay vì phụ thuộc vào một máy cục bộ. Việc tự triển khai mã nguồn mở giúp gia đình bạn nắm trọn quyền kiểm soát dữ liệu nhạy cảm, thay vì phó mặc cho các dịch vụ bên thứ ba. Ban đầu mình chỉ làm cho gia đình sử dụng, nhưng vì được nhiều người quan tâm nên mình quyết định chia sẻ công khai.
+Dự án phát triển tiếp từ mã nguồn mở [homielab/giapha-os](https://github.com/homielab/giapha-os). Toàn bộ giao diện được thiết kế trước trong [pen.dev](https://pen.dev) (file `tocphamphu.pen`); ảnh trong README này được xuất trực tiếp từ file thiết kế đó.
 
-Phù hợp với người Việt Nam.
+![Trang chủ](docs/screenshots/pencil/desktop/01-home.jpg)
 
 ## Mục lục
 
-- [Các tính năng chính](#các-tính-năng-chính)
-- [Demo](#demo)
-- [Hình ảnh Giao diện](#hình-ảnh-giao-diện)
-- [Local development (NestJS migration)](#local-development-nestjs-migration)
-- [Cài đặt và Chạy dự án](#cài-đặt-và-chạy-dự-án)
-  - [Cách 1: Deploy nhanh lên Vercel](#cách-1-deploy-nhanh-lên-vercel)
-  - [Cách 2: Chạy trên máy cá nhân](#cách-2-chạy-trên-máy-cá-nhân)
-- [Tài khoản đầu tiên](#tài-khoản-đầu-tiên)
-- [Xử lý lỗi khi đăng ký](#xử-lý-lỗi-khi-đăng-ký)
-- [Phân quyền người dùng (User Roles)](#phân-quyền-người-dùng-user-roles)
-- [Đóng góp (Contributing)](#đóng-góp-contributing)
-- [Tuyên bố từ chối trách nhiệm & Quyền riêng tư](#tuyên-bố-từ-chối-trách-nhiệm--quyền-riêng-tư)
-- [Giấy phép (License)](#giấy-phép-license)
+- [Tính năng](#tính-năng)
+- [Giao diện](#giao-diện)
+  - [Gia phả](#gia-phả)
+  - [Trợ lý AI](#trợ-lý-ai)
+  - [Quản trị & responsive](#quản-trị--responsive)
+- [Kiến trúc](#kiến-trúc)
+- [Chạy trên máy cá nhân](#chạy-trên-máy-cá-nhân)
+- [Kiểm thử](#kiểm-thử)
+- [Triển khai](#triển-khai)
+- [Phân quyền](#phân-quyền)
+- [Quyền riêng tư](#quyền-riêng-tư)
+- [Giấy phép](#giấy-phép)
 
-## Các tính năng chính
+## Tính năng
 
-- **Sơ đồ trực quan**: Xem gia phả dạng Cây (Tree) và Sơ đồ tư duy (Mindmap).
-- **Tìm danh xưng**: Tự động xác định cách gọi tên (Bác, Chú, Cô, Dì...) chính xác.
-- **Quản lý thành viên**: Lưu trữ thông tin, avatar và sắp xếp thứ tự nhánh dòng họ.
-- **Quản lý quan hệ**: Quản lý các mối quan hệ trong gia phả (hỗ trợ các trường hợp đặc biệt như đa thê, đa phu,...).
-- **Thống kê & Sự kiện**: Theo dõi ngày giỗ và các chỉ số nhân khẩu học của dòng họ.
-- **Sao lưu dữ liệu**: Xuất/nhập file JSON, CSV, GEDCOM để lưu trữ hoặc di chuyển dễ dàng.
-- **Bảo mật**: Phân quyền (Admin, Editor, Member) và bảo vệ dữ liệu bằng Supabase.
-- **Đa thiết bị**: Giao diện hiện đại, tối ưu cho cả máy tính và điện thoại.
+- **Sơ đồ phả hệ**: xem dạng danh sách, cây (tree) và sơ đồ tư duy (mindmap), lọc theo đời, phái, chi.
+- **Hồ sơ thành viên**: thông tin, ảnh đại diện, cha mẹ, vợ/chồng, con, con dâu/con rể; nút **Xem cây gia phả** mở cây tại đúng người đó.
+- **Tra cứu danh xưng**: tự xác định cách gọi (Bác, Chú, Cô, Dì…) giữa hai người.
+- **Trợ lý AI** (`/ai-advisor`): hỏi đáp về gia phả bằng tiếng Việt, mỗi cuộc trò chuyện có URL riêng (`/ai-advisor/{id}`), chọn người trùng tên kèm ảnh (đời cao nhất lên đầu), trả lời kèm cây gia phả 1 đời.
+- **Sự kiện & ngày giỗ**, **tin tức / bài viết**, **thư viện ảnh**.
+- **Thống kê**: nhân khẩu học dòng họ, thống kê sử dụng Trợ lý AI.
+- **Dữ liệu**: nhập/xuất JSON, CSV, GEDCOM; xét duyệt yêu cầu bổ sung thông tin.
+- **Đăng nhập bằng số điện thoại + mã PIN**, OTP qua SMS, phân quyền Admin / Editor / Member, lịch sử đăng nhập.
+- **Responsive**: sidebar quản trị đầy đủ trên desktop, thanh icon trên tablet, menu trượt (drawer) trên điện thoại.
 
-## Demo
+## Giao diện
 
-- Demo: [giapha-os.homielab.com](https://giapha-os.homielab.com)
-- Tài khoản: `giaphaos@homielab.com`
-- Mật khẩu: `giaphaos`
+### Gia phả
 
-## Hình ảnh Giao diện
+| Danh sách thành viên | Sơ đồ cây |
+| --- | --- |
+| ![Danh sách thành viên](docs/screenshots/pencil/desktop/10-members.jpg) | ![Sơ đồ cây](docs/screenshots/pencil/desktop/11-tree.jpg) |
+| **Mindmap** | **Chi tiết thành viên** |
+| ![Mindmap](docs/screenshots/pencil/desktop/12-mindmap.jpg) | ![Chi tiết thành viên](docs/screenshots/pencil/desktop/13-member-detail.jpg) |
+| **Tra cứu danh xưng** | **Thống kê** |
+| ![Tra cứu danh xưng](docs/screenshots/pencil/desktop/17-kinship.jpg) | ![Thống kê](docs/screenshots/pencil/desktop/18-stats.jpg) |
 
-![Dashboard](docs/screenshots/dashboard.png)
+### Trợ lý AI
 
-![Danh sách](docs/screenshots/list.png)
+| Màn chào | Hội thoại |
+| --- | --- |
+| ![Trợ lý AI](docs/screenshots/pencil/desktop/07-ai-advisor.jpg) | ![Hội thoại](docs/screenshots/pencil/desktop/07-ai-advisor-chat.jpg) |
 
-![Sơ đồ cây](docs/screenshots/tree.png)
+### Quản trị & responsive
 
-![Mindmap](docs/screenshots/mindmap.png)
+Menu quản trị chia 4 nhóm (**Nội dung**, **Gia phả & Dữ liệu**, **Trợ lý AI**, **Hệ thống**), dùng chung một cấu hình (`frontend/lib/dashboardNav.ts`) cho cả ba kích thước màn hình:
 
-![Mindmap](docs/screenshots/stats.png)
+| Màn hình | Hiển thị |
+| --- | --- |
+| Desktop (≥ 1024px) | Sidebar 240px, các nhóm thu gọn/mở được |
+| Tablet (768–1023px) | Thanh icon 76px, rê chuột hiện tên; nút cuối mở menu đầy đủ |
+| Điện thoại (< 768px) | Nút ☰ trên header mở drawer: các trang chính + menu quản trị (chỉ mở nhóm đang xem) |
 
-![Mindmap](docs/screenshots/kinship.png)
+| Sidebar (desktop) | Điện thoại — menu mở | Tablet — thanh icon | Tablet — menu mở |
+| --- | --- | --- | --- |
+| ![Admin sidebar](docs/screenshots/pencil/responsive/admin-sidebar.png) | ![Drawer điện thoại](docs/screenshots/pencil/responsive/mobile-admin-drawer.png) | ![Rail tablet](docs/screenshots/pencil/responsive/tablet-admin-rail.png) | ![Drawer tablet](docs/screenshots/pencil/responsive/tablet-admin-drawer.png) |
 
-![Mindmap](docs/screenshots/events.png)
+| Đăng nhập | Lịch sử chat AI (điện thoại) |
+| --- | --- |
+| ![Đăng nhập](docs/screenshots/pencil/desktop/08-login.jpg) | ![Lịch sử chat trên điện thoại](docs/screenshots/pencil/responsive/mobile-chat-history.png) |
 
-More screenshots: [docs/screenshots/](docs/screenshots/)
+Ảnh chụp từ ứng dụng thật (phiên bản cũ) vẫn nằm trong [docs/screenshots/](docs/screenshots/).
 
-## Local development (NestJS migration)
+## Kiến trúc
 
-> Branch `feat/nestjs-migration`. Plan: `.omc/plans/supabase-to-nestjs-migration.md` (§10 is the full ordered runbook).
-> Until Phase 5 the frontend still talks to remote Supabase; until Phase 7 the AI service does too.
-
-### Layout & ports
-
-| Path | Service | Port |
-|---|---|---|
-| `frontend/` | Next.js app | 3002 |
-| `backend/` | NestJS 11 + Prisma API (`/v1/*`) | 4000 |
-| rag repo (separate) | Python AI service | 5000 |
-| `docker-compose.yml` | Postgres 16 + pgvector (host port) | 5434 |
-
-Legacy Supabase SQL lives in `docs/legacy-supabase/`; migration notes in `docs/migration/`.
-
-### Runbook (skeleton)
-
-1. **Database:** `docker compose up -d` → wait until healthy (pgvector image, host port 5434).
-2. **Backend env + deps:** `cd backend && cp .env.example .env` (fill secrets) `&& npm ci`.
-3. **Restore & transform** (Phase 1): `npm run db:restore -- <dump> && npm run db:transform && npm run db:password-gate && npm run db:counts`.
-4. **Schema checks:** `npm run db:schema-diff && npx prisma validate`; `npm run db:search-parity`.
-5. **Backend tests:** `npm run db:seed-test && npm run test && npm run test:e2e`.
-6. **Run backend:** `npm run start:dev` → `curl http://localhost:4000/v1/health` (200); `/v1/health/db` checks Postgres.
-7. **Call-site inventory:** `npm run verify:callsites` → `docs/migration/callsite-inventory.csv`.
-8. **Frontend:** `cd ../frontend && cp .env.example .env.local` (set `BACKEND_INTERNAL_URL=http://localhost:4000`, `BACK_END_AI_URL=http://localhost:5000`) `&& npm ci && npm run lint && npm run build && npm run dev` → http://localhost:3002.
-9. **AI service** (rag repo): start on :5000 → `curl http://localhost:5000/health`.
-10. **E2E:** backend on `giapha_e2e` + AI + frontend → `npx playwright test`.
-
----
-
-## Cài đặt và Chạy dự án
-
-Chỉ cần khoảng 10 -> 15 phút là bạn có thể tự dựng hệ thống gia phả cho gia đình mình.
-
----
-
-## 1. Tạo Database (Miễn phí với Supabase)
-
-1. Tạo tài khoản miễn phí tại https://github.com nếu chưa có.
-2. Tạo tài khoản miễn phí tại https://supabase.com nếu chưa có (khuyên dùng đăng ký bằng tài khoản GitHub cho nhanh).
-3. Tạo **New Project**. Đợi khoảng 1 -> 2 phút để hệ thống khởi tạo xong.
-4. Vào **Project Settings → API**, giữ lại 2 giá trị này để dùng ở bước tiếp theo:
-   - `Project URL`
-   - `Project API Keys`
-
----
-
-## Cách 1: Deploy nhanh lên Vercel
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhomielab%2Fgiapha-os&env=SITE_NAME,NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY)
-
-1. Tạo tài khoản miễn phí tại https://vercel.com nếu chưa có (khuyên dùng đăng ký bằng tài khoản GitHub cho nhanh).
-2. Nhấn nút Deploy bên trên.
-3. Điền các biến môi trường đã lưu ở **bước 1**:
-   - `NEXT_PUBLIC_SUPABASE_URL` = `Project URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` = `Project API Keys`
-4. Nhấn **Deploy** và chờ 2 -> 3 phút.
-
-Bạn sẽ có một đường link website để sử dụng ngay.
-
----
-
-## Cách 2: Chạy trên máy cá nhân
-
-Yêu cầu: máy đã cài [Node.js](https://nodejs.org/en) và [Bun](https://bun.sh/)
-
-1. Clone hoặc tải project về máy, rồi `cd frontend`.
-2. Đổi tên file `.env.example` thành `.env.local`.
-3. Mở file `.env.local` và điền các giá trị đã lưu ở **bước 1**.
-
-```env
-NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY="your-anon-key"
+```
+Trình duyệt ──► frontend (Next.js 16, Vercel)
+                 │  /api/v1/*  ──rewrite──►  backend (NestJS 11 + Prisma, /v1/*)
+                 │                              └─► PostgreSQL 16 + pgvector
+                 └  /api/chat  ────────────►  AI service (Python, repo rag riêng, :5000)
+                                                └─ đọc dữ liệu gia phả qua backend
 ```
 
-4. Cài thư viện
+| Thư mục | Thành phần | Cổng local |
+| --- | --- | --- |
+| `frontend/` | Next.js App Router, Tailwind v4, Vitest, Playwright | 3002 |
+| `backend/` | NestJS 11, Prisma, Jest | 4000 |
+| `docker-compose.yml` | Postgres 16 + pgvector | 5434 |
+| repo rag (riêng) | Trợ lý AI (Flask + LangChain) | 5000 |
+| `deploy/backend/` | Docker Compose cho server production | — |
+
+Tài liệu thêm: biến môi trường ở [docs/deploy/ENVIRONMENT.md](docs/deploy/ENVIRONMENT.md), ghi chú chuyển từ Supabase sang NestJS ở `docs/migration/`, SQL Supabase cũ ở `docs/legacy-supabase/`.
+
+## Chạy trên máy cá nhân
+
+Yêu cầu: Node.js 22+, Docker.
+
+1. **Database**
+
+   ```bash
+   docker compose up -d   # Postgres 16 + pgvector trên cổng 5434
+   ```
+
+2. **Backend**
+
+   ```bash
+   cd backend
+   cp .env.example .env   # điền DATABASE_URL, JWT_ACCESS_SECRET, ...
+   npm ci
+   npx prisma migrate deploy
+   npm run start:dev      # http://localhost:4000/v1/health
+   ```
+
+3. **Frontend**
+
+   ```bash
+   cd frontend
+   cp .env.example .env.local   # BACKEND_INTERNAL_URL=http://localhost:4000, JWT_ACCESS_SECRET giống backend
+   npm ci
+   npm run dev                  # http://localhost:3002
+   ```
+
+4. **Trợ lý AI** (tuỳ chọn): chạy repo rag trên cổng 5000 và đặt `BACK_END_AI_URL=http://localhost:5000` trong `frontend/.env.local`. Không có AI service thì các trang khác vẫn chạy bình thường.
+
+## Kiểm thử
 
 ```bash
-bun install
+# frontend
+cd frontend
+npm test            # Vitest
+npm run lint
+npm run build
+npx playwright test # E2E, cần backend + frontend đang chạy
+
+# backend
+cd backend
+npm run db:seed-test
+npm test
+npm run test:e2e
 ```
 
-5. Chạy dự án
+## Triển khai
 
-```bash
-bun run dev
-```
+- **Frontend**: Vercel, Root Directory `frontend`. `BACKEND_INTERNAL_URL` và `JWT_ACCESS_SECRET` được gắn lúc build, nên đổi biến môi trường thì phải redeploy production (không dùng build cache).
+- **Backend**: GitHub Actions [`backend-deploy.yml`](.github/workflows/backend-deploy.yml) chạy khi push lên `main` có thay đổi trong `backend/**` hoặc `deploy/backend/**`, build image và khởi động lại Docker Compose trên server. Secrets nằm trong GitHub Actions secrets.
+- **Trợ lý AI**: deploy từ repo rag riêng, sau backend.
 
-Mở trình duyệt và truy cập: `http://localhost:3002`
+## Phân quyền
 
----
+1. **Admin**: toàn quyền, gồm toàn bộ menu quản trị.
+2. **Editor**: thêm, sửa, xoá hồ sơ và quan hệ; xét duyệt **Yêu cầu bổ sung**.
+3. **Member**: xem gia phả, sự kiện, tin tức, tra cứu và dùng Trợ lý AI.
 
-## Tài khoản đầu tiên
+## Quyền riêng tư
 
-- Đăng ký tài khoản mới khi vào web lần đầu.
-- Người đăng ký đầu tiên sẽ tự động có quyền **admin**.
-- Các tài khoản đăng ký sau sẽ mặc định là **member**.
+- Dữ liệu gia phả nằm trong database do dòng họ tự quản lý; tác giả mã nguồn không truy cập được.
+- Trang sự kiện công khai ẩn thông tin của người còn sống; trang gia phả chỉ dành cho tài khoản đã đăng nhập.
+- Không nhập thông tin cá nhân thật khi thử nghiệm trên môi trường demo.
 
-## Xử lý lỗi khi đăng ký
+## Giấy phép
 
-Sau khi cài đặt xong, nếu bạn gặp lỗi `Failed to fetch` khi đăng ký:
-
-**Nguyên nhân:** Supabase chặn các request từ domain chưa được thêm vào danh sách cho phép.
-
-**Cách khắc phục:**
-
-1. Vào [Supabase Dashboard](https://supabase.com/dashboard) → chọn Project của bạn.
-2. Vào **Authentication → URL Configuration**.
-3. Ở mục **Site URL**, điền URL chính của ứng dụng, ví dụ:
-   - Vercel: `https://giapha-os.vercel.app`
-   - Máy cá nhân: `http://localhost:3000`
-4. Ở mục **Redirect URLs**, nhấn **Add URL** và thêm:
-   - `https://giapha-os.vercel.app/**`
-   - `http://localhost:3000/**` (nếu chạy local)
-5. Nhấn **Save** và thử lại.
-
-> **Lưu ý:** Thay `giapha-os.vercel.app` bằng domain thực tế của bạn. Nếu dùng domain tùy chỉnh, hãy thêm cả domain đó vào danh sách.
-
----
-
-## Phân quyền người dùng (User Roles)
-
-Hệ thống có 3 cấp độ phân quyền để dễ dàng quản lý ai được phép cập nhật gia phả:
-
-1. **Admin (Quản trị viên):** Có toàn quyền đối với hệ thống.
-2. **Editor (Biên soạn):** Cho phép thêm, sửa, xóa thông tin hồ sơ và các mối quan hệ.
-3. **Member (Thành viên):** Chỉ có thể xem sơ đồ gia phả và các thống kê trực quan.
-
-## Đóng góp (Contributing)
-
-Dự án này là mã nguồn mở, hoan nghênh mọi đóng góp, báo cáo lỗi (issues) và yêu cầu sửa đổi (pull requests) để phát triển ứng dụng ngày càng tốt hơn.
-
-## Tuyên bố từ chối trách nhiệm & Quyền riêng tư
-
-> **Dự án này chỉ cung cấp mã nguồn (source code). Không có bất kỳ dữ liệu cá nhân nào được thu thập hay lưu trữ bởi tác giả.**
-
-- **Tự lưu trữ hoàn toàn (Self-hosted):** Khi bạn triển khai ứng dụng, toàn bộ dữ liệu gia phả (tên, ngày sinh, quan hệ, thông tin liên hệ...) được lưu trữ **trong tài khoản Supabase của chính bạn**. Tác giả dự án không có quyền truy cập vào database đó.
-
-- **Không thu thập dữ liệu:** Không có analytics, không có tracking, không có telemetry, không có bất kỳ hình thức thu thập thông tin người dùng nào được tích hợp trong mã nguồn.
-
-- **Bạn kiểm soát dữ liệu của bạn:** Mọi dữ liệu gia đình, thông tin thành viên đều nằm hoàn toàn trong cơ sở dữ liệu Supabase mà bạn tạo và quản lý. Bạn có thể xóa, xuất hoặc di chuyển dữ liệu bất cứ lúc nào.
-
-- **Demo công khai:** Trang demo tại `giapha-os.homielab.com` sử dụng dữ liệu mẫu hư cấu, không chứa thông tin của người thật. Không nên nhập thông tin cá nhân thật vào trang demo.
-
-## Giấy phép (License)
-
-Dự án được phân phối dưới giấy phép MIT.
+Phân phối theo giấy phép MIT, kế thừa từ dự án gốc [homielab/giapha-os](https://github.com/homielab/giapha-os).

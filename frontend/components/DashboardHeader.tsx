@@ -3,25 +3,15 @@
 import config from "@/app/config";
 import HeaderMenu from "@/components/HeaderMenu";
 import { useUser } from "@/components/UserProvider";
-import { Menu, X } from "lucide-react";
+import DashboardDrawer from "@/components/DashboardDrawer";
+import { PUBLIC_NAV_LINKS as navLinks, activeHref, openDashboardDrawer } from "@/lib/dashboardNav";
+import { Menu } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-
-const navLinks = [
-  { label: "Trang chủ", href: "/" },
-  { label: "Giới thiệu", href: "/about" },
-  { label: "Gia phả", href: "/dashboard/members" },
-  { label: "Tin tức", href: "/blog" },
-  { label: "Sự kiện", href: "/dashboard/events" },
-  { label: "Tra cứu", href: "/dashboard/kinship" },
-  // { label: "Dòng dõi", href: "/dashboard/lineage" },
-];
 
 export default function DashboardHeader() {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const { user, profile } = useUser();
   const displayName =
     profile?.full_name?.trim() ||
@@ -30,8 +20,11 @@ export default function DashboardHeader() {
       : "") ||
     "Người dùng";
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const current = activeHref(
+    pathname,
+    navLinks.map((l) => l.href),
+  );
+  const isActive = (href: string) => href === current;
 
   return (
     <header className="sticky top-0 z-50 w-full bg-heritage-red shadow-lg">
@@ -65,39 +58,18 @@ export default function DashboardHeader() {
         <div className="flex items-center gap-3">
           <HeaderMenu displayName={displayName} />
           <button
+            type="button"
             className="lg:hidden text-white p-1"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
+            onClick={openDashboardDrawer}
+            aria-label="Mở menu điều hướng"
+            aria-haspopup="dialog"
           >
-            {mobileOpen ? (
-              <X className="size-6" />
-            ) : (
-              <Menu className="size-6" />
-            )}
+            <Menu className="size-6" />
           </button>
         </div>
       </div>
 
-      {/* Mobile dropdown menu */}
-      {mobileOpen && (
-        <div className="lg:hidden bg-heritage-red/95 border-t border-white/10 backdrop-blur-sm">
-          <nav className="max-w-[1200px] mx-auto px-4 py-3 flex flex-col gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive(link.href)
-                  ? "bg-white/10 text-heritage-gold"
-                  : "text-white/90 hover:bg-white/5 hover:text-heritage-gold"
-                  }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
+      <DashboardDrawer displayName={displayName} />
     </header>
   );
 }

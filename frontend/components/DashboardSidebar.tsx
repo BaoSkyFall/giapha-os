@@ -2,143 +2,168 @@
 
 import { useUser } from "@/components/UserProvider";
 import {
-  BarChart3,
-  CalendarDays,
-  ChartColumnBig,
-  Database,
-  FileText,
-  Import,
-  MessageSquareMore,
-  MessagesSquare,
-  Settings,
-  ShieldCheck,
-} from "lucide-react";
+  activeNavHref,
+  navGroupsFor,
+  openDashboardDrawer,
+  type DashboardNavGroup,
+} from "@/lib/dashboardNav";
+import { ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Fragment, useState } from "react";
 
-interface NavItem {
-  key: string;
-  href: string;
-  label: string;
-  icon: React.ReactNode;
-}
-
-const adminItems: NavItem[] = [
-  {
-    key: "blog",
-    href: "/dashboard/blog",
-    label: "Bài viết",
-    icon: <FileText className="size-5" />,
-  },
-  {
-    key: "users",
-    href: "/dashboard/users",
-    label: "Quản lý người dùng",
-    icon: <Settings className="size-5" />,
-  },
-  {
-    key: "chat-history",
-    href: "/dashboard/chat-history",
-    label: "Lịch sử chat AI",
-    icon: <MessagesSquare className="size-5" />,
-  },
-  {
-    key: "chat-stats",
-    href: "/dashboard/chat-stats",
-    label: "Thống kê chat AI",
-    icon: <ChartColumnBig className="size-5" />,
-  },
-  {
-    key: "login-history",
-    href: "/dashboard/login-history",
-    label: "Lịch sử đăng nhập",
-    icon: <ShieldCheck className="size-5" />,
-  },
-  {
-    key: "additional-data-requests",
-    href: "/dashboard/additional-data-requests",
-    label: "Yêu cầu bổ sung",
-    icon: <MessageSquareMore className="size-5" />,
-  },
-  {
-    key: "events-manage",
-    href: "/dashboard/events/manage",
-    label: "Quản lý sự kiện",
-    icon: <CalendarDays className="size-5" />,
-  },
-  {
-    key: "stats",
-    href: "/dashboard/stats",
-    label: "Thống kê dữ liệu",
-    icon: <BarChart3 className="size-5" />,
-  },
-  {
-    key: "data-import",
-    href: "/dashboard/data",
-    label: "Nhập dữ liệu",
-    icon: <Import className="size-5" />,
-  },
-  {
-    key: "data-center",
-    href: "/dashboard/data",
-    label: "Trung tâm dữ liệu",
-    icon: <Database className="size-5" />,
-  },
-];
-
-export default function DashboardSidebar() {
-  const { isAdmin, isEditor } = useUser();
-  const pathname = usePathname();
-
-  const isActive = (href: string) => pathname.startsWith(href);
-  if (!isEditor) {
-    return null;
-  }
-  // Editors may review additional data requests (authz matrix); everything else is admin-only.
-  const items = isAdmin
-    ? adminItems
-    : adminItems.filter((item) => item.key === "additional-data-requests");
+/**
+ * Grouped admin navigation (desktop sidebar and mobile drawer).
+ * `accordion`: only the group holding the active page starts open (drawer);
+ * otherwise every group starts open (desktop).
+ */
+export function AdminNavGroups({
+  groups,
+  activeHref,
+  accordion = false,
+  onNavigate,
+}: {
+  groups: DashboardNavGroup[];
+  activeHref: string | null;
+  accordion?: boolean;
+  onNavigate?: () => void;
+}) {
+  const [open, setOpen] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      groups.map((g) => [
+        g.key,
+        !accordion || g.items.some((i) => i.href === activeHref),
+      ]),
+    ),
+  );
 
   return (
-    <aside className="hidden md:flex w-60 bg-heritage-red flex-col shrink-0">
-      <div className="flex-1 py-4">
-        {items.length > 0 && (
-          <>
-            <div className="px-3 mb-2">
-              <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest px-3">
-                Quản trị
-              </p>
-            </div>
-            <nav className="space-y-0.5">
-              {items.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    className={`flex items-center gap-3 px-6 py-3 transition-all text-sm font-medium ${
-                      active
-                        ? "text-white border-l-4 border-heritage-gold bg-white/10"
-                        : "text-white/70 hover:bg-white/10 hover:text-white border-l-4 border-transparent"
-                    }`}
-                  >
-                    <span className={active ? "text-heritage-gold" : ""}>{item.icon}</span>
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </>
-        )}
-      </div>
-      <div className="p-4 bg-black/10">
-        <div className="rounded-lg bg-white/10 p-3 text-center">
-          <p className="text-[10px] text-white/60 italic leading-relaxed">
-            &ldquo;Cây có cội mới nảy cành xanh lá, nước có nguồn mới bể rộng sông sâu.&rdquo;
-          </p>
-        </div>
-      </div>
+    <nav aria-label="Quản trị" className="flex flex-col gap-1">
+      {groups.map((group) => {
+        const expanded = open[group.key] ?? true;
+        const hasActive = group.items.some((i) => i.href === activeHref);
+        const GroupIcon = group.icon;
+        const listId = `admin-nav-${group.key}`;
+        return (
+          <div key={group.key}>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={listId}
+              onClick={() => setOpen((s) => ({ ...s, [group.key]: !expanded }))}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-heritage-gold ${
+                hasActive ? "text-white" : "text-white/85"
+              }`}
+            >
+              <GroupIcon
+                className={`size-[18px] shrink-0 ${hasActive ? "text-heritage-gold" : "text-white/70"}`}
+                aria-hidden
+              />
+              <span className="flex-1">{group.label}</span>
+              <ChevronDown
+                className={`size-4 shrink-0 text-white/50 transition-transform ${expanded ? "" : "-rotate-90"}`}
+                aria-hidden
+              />
+            </button>
+            {expanded && (
+              <ul id={listId} className="mb-1.5 ml-[21px] flex flex-col gap-0.5 border-l border-white/15 pl-2.5">
+                {group.items.map((item) => {
+                  const active = item.href === activeHref;
+                  return (
+                    <li key={item.key}>
+                      <Link
+                        href={item.href}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        className={`block rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-heritage-gold ${
+                          active
+                            ? "bg-white/15 font-semibold text-white"
+                            : "text-white/70 hover:bg-white/10 hover:text-white"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Icon-only rail for tablets (md..lg); each item carries its label as tooltip and accessible name. */
+function AdminRail({ groups, activeHref }: { groups: DashboardNavGroup[]; activeHref: string | null }) {
+  return (
+    <aside
+      aria-label="Quản trị"
+      className="hidden w-[76px] shrink-0 flex-col items-center gap-1 overflow-y-auto bg-heritage-red py-3 md:flex lg:hidden"
+    >
+      {groups.map((group, gi) => (
+        <Fragment key={group.key}>
+          {gi > 0 && <div className="my-1.5 h-px w-8 bg-white/15" aria-hidden />}
+          {group.items.map((item) => {
+            const active = item.href === activeHref;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                title={item.label}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-11 w-12 shrink-0 items-center justify-center rounded-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-heritage-gold ${
+                  active ? "bg-white/15 text-heritage-gold" : "text-white/70 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <Icon className="size-5" aria-hidden />
+              </Link>
+            );
+          })}
+        </Fragment>
+      ))}
+      <div className="flex-1" />
+      <button
+        type="button"
+        onClick={openDashboardDrawer}
+        title="Mở menu"
+        aria-label="Mở menu"
+        className="flex h-11 w-12 shrink-0 items-center justify-center rounded-[10px] text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-heritage-gold"
+      >
+        <Menu className="size-5" aria-hidden />
+      </button>
     </aside>
   );
 }
 
+export default function DashboardSidebar() {
+  const { isAdmin, isEditor } = useUser();
+  const pathname = usePathname();
+  const groups = navGroupsFor({ isAdmin, isEditor });
+  if (groups.length === 0) return null;
+  const active = activeNavHref(pathname, groups);
+
+  return (
+    <>
+      <AdminRail groups={groups} activeHref={active} />
+      <aside className="hidden w-60 shrink-0 flex-col bg-heritage-red lg:flex">
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-white/50">
+            Quản trị
+          </p>
+          <AdminNavGroups groups={groups} activeHref={active} />
+        </div>
+        <div className="bg-black/10 p-4">
+          <div className="rounded-lg bg-white/10 p-3 text-center">
+            <p className="text-[10px] italic leading-relaxed text-white/60">
+              &ldquo;Cây có cội mới nảy cành xanh lá, nước có nguồn mới bể rộng sông sâu.&rdquo;
+            </p>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
