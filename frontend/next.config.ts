@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // PR #3 served the assistant at /tra-cuu-ai; the route is /ai-advisor (spec AC24).
+    return [
+      { source: "/tra-cuu-ai", destination: "/ai-advisor", permanent: true },
+      { source: "/tra-cuu-ai/:path*", destination: "/ai-advisor", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       // Server-to-server / AI-service-only routes are never reachable through the browser proxy (404).
