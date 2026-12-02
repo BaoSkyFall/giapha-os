@@ -1,0 +1,10 @@
+# BuildKit per-Dockerfile ignore (context = repo root). Allow-list only what the image needs.
+*
+!backend/package.json
+!backend/package-lock.json
+!backend/prisma
+!backend/nest-cli.json
+!backend/tsconfig.json
+!backend/tsconfig.build.json
+!backend/src
+backend/src/**/*.spec.ts

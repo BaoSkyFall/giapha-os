@@ -1,0 +1,105 @@
+name: giapha-backend
+
+# Production stack on the shared Oracle ARM64 host. Only loopback ports are published:
+#   api    127.0.0.1:4310 -> container 4000 (host nginx: api.tocphamphu.com)
+#   dozzle 127.0.0.1:8095 -> container 8080 (host nginx + basic auth: logs.tocphamphu.com)
+# postgres is NOT published; it is reachable only on this project's compose network.
+# Interpolated variables (POSTGRES_*, GIAPHA_*, GIT_SHA) come from deploy/backend/scripts/load-env.sh.
+# api/migrate images are tagged per commit (GIT_SHA) so deploy.sh can restart the previous tag.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-runtime-env: &runtime-env
+  - ${GIAPHA_RUNTIME_DIR:-/srv/giapha/backend/runtime}/.env
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    logging: *default-logging
+    # Only the database credentials; the app secrets stay out of this container.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Copied from deploy/backend/postgres/init by deploy.sh to a path that does not change
+      # per release (a per-SHA bind source would recreate postgres on every deploy).
+      - ${GIAPHA_APP_DIR:-/srv/giapha/backend}/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: giapha-backend-api:${GIT_SHA:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/backend/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    logging: *default-logging
+    env_file: *runtime-env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      # nginx reaches the API through docker-proxy, i.e. from this network's gateway address;
+      # only those hops may set X-Forwarded-For (= nginx's $remote_addr). The port is published
+      # on 127.0.0.1 only, so nothing else can reach the container from these ranges.
+      TRUST_PROXY: "loopback, 172.16.0.0/12, 192.168.0.0/16"
+    extra_hosts:
+      # Existing prod AI service (rag-chatbot systemd) listens on the host's 0.0.0.0:5000.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-4310}:4000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://127.0.0.1:4000/v1/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 1m
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  migrate:
+    image: giapha-backend-migrate:${GIT_SHA:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/backend/Dockerfile
+      target: build
+    profiles: ["tools"]
+    logging: *default-logging
+    env_file: *runtime-env
+    environment:
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["npx", "prisma", "migrate", "deploy"]
+
+  dozzle:
+    image: amir20/dozzle:v11.5.0
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      # Shared host: show only this project's containers, never the other apps' logs.
+      DOZZLE_FILTER: "label=com.docker.compose.project=giapha-backend"
+      DOZZLE_NO_ANALYTICS: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:${DOZZLE_HOST_PORT:-8095}:8080"
+
+volumes:
+  postgres_data:

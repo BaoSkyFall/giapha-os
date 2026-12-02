@@ -1,0 +1,58 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`mapPostsWithDetails output shape snapshot 1`] = `
+[
+  {
+    "author": {
+      "id": "00000000-0000-4000-8000-000000000001",
+    },
+    "author_id": "00000000-0000-4000-8000-000000000001",
+    "categories": [
+      {
+        "color": "bg-slate-100 text-slate-800",
+        "created_at": "2025-01-01T00:00:00.000Z",
+        "id": "c1000000-0000-4000-8000-000000000001",
+        "name": "Tin tức",
+        "slug": "tin-tuc",
+      },
+    ],
+    "content": "<p>Nội dung</p>",
+    "cover_image_url": null,
+    "created_at": "2025-01-15T00:00:00.000Z",
+    "excerpt": "Tóm tắt",
+    "id": "b1000000-0000-4000-8000-000000000001",
+    "is_featured": true,
+    "published_at": "2025-02-01T00:00:00.000Z",
+    "slug": "le-gio-to",
+    "status": "published",
+    "tags": [
+      {
+        "created_at": "2025-01-01T00:00:00.000Z",
+        "id": "t1000000-0000-4000-8000-000000000001",
+        "name": "giỗ tổ",
+      },
+    ],
+    "title": "Lễ giỗ Tổ",
+    "updated_at": "2025-02-01T00:00:00.000Z",
+    "views": 7,
+  },
+  {
+    "author": null,
+    "author_id": null,
+    "categories": [],
+    "content": null,
+    "cover_image_url": null,
+    "created_at": "2025-01-16T00:00:00.000Z",
+    "excerpt": null,
+    "id": "b1000000-0000-4000-8000-000000000002",
+    "is_featured": false,
+    "published_at": null,
+    "slug": "ban-nhap",
+    "status": "draft",
+    "tags": [],
+    "title": "Bản nháp",
+    "updated_at": "2025-01-16T00:00:00.000Z",
+    "views": 0,
+  },
+]
+`;

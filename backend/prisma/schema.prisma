@@ -1,0 +1,352 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model additional_data_requests {
+  id                                                       String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  person_id                                                String                              @db.Uuid
+  submitted_by                                             String                              @db.Uuid
+  status                                                   additional_data_request_status_enum @default(pending)
+  request_payload                                          Json                                @default("{}")
+  before_snapshot                                          Json                                @default("{}")
+  decision_note                                            String?
+  reviewed_by                                              String?                             @db.Uuid
+  reviewed_at                                              DateTime?                           @db.Timestamptz(6)
+  created_at                                               DateTime                            @default(now()) @db.Timestamptz(6)
+  updated_at                                               DateTime                            @default(now()) @db.Timestamptz(6)
+  persons                                                  persons                             @relation(fields: [person_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles_additional_data_requests_reviewed_byToprofiles  profiles?                           @relation("additional_data_requests_reviewed_byToprofiles", fields: [reviewed_by], references: [id], onUpdate: NoAction)
+  profiles_additional_data_requests_submitted_byToprofiles profiles                            @relation("additional_data_requests_submitted_byToprofiles", fields: [submitted_by], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "idx_additional_data_requests_created_at")
+  @@index([person_id], map: "idx_additional_data_requests_person_id")
+  @@index([status], map: "idx_additional_data_requests_status")
+  @@index([submitted_by], map: "idx_additional_data_requests_submitted_by")
+}
+
+model auth_rate_limits {
+  scope      String
+  key        String
+  count      Int      @default(0)
+  reset_at   DateTime @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([scope, key])
+  @@index([reset_at], map: "idx_auth_rate_limits_reset_at")
+}
+
+model blog_categories {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String                 @unique
+  slug                 String                 @unique
+  color                String                 @default("bg-slate-100 text-slate-800")
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  blog_post_categories blog_post_categories[]
+
+  @@index([slug], map: "idx_blog_categories_slug")
+}
+
+model blog_post_categories {
+  post_id         String          @db.Uuid
+  category_id     String          @db.Uuid
+  blog_categories blog_categories @relation(fields: [category_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  blog_posts      blog_posts      @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([post_id, category_id])
+}
+
+model blog_post_tags {
+  post_id    String     @db.Uuid
+  tag_id     String     @db.Uuid
+  blog_posts blog_posts @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  blog_tags  blog_tags  @relation(fields: [tag_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([post_id, tag_id])
+}
+
+model blog_posts {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                String
+  slug                 String                 @unique
+  content              String?
+  excerpt              String?
+  cover_image_url      String?
+  status               blog_post_status       @default(draft)
+  is_featured          Boolean                @default(false)
+  author_id            String?                @db.Uuid
+  published_at         DateTime?              @db.Timestamptz(6)
+  views                Int                    @default(0)
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  blog_post_categories blog_post_categories[]
+  blog_post_tags       blog_post_tags[]
+  users                users?                 @relation(fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([author_id], map: "idx_blog_posts_author")
+  @@index([is_featured], map: "idx_blog_posts_is_featured")
+  @@index([published_at(sort: Desc)], map: "idx_blog_posts_published_at")
+  @@index([slug], map: "idx_blog_posts_slug")
+  @@index([status], map: "idx_blog_posts_status")
+}
+
+model blog_tags {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String           @unique
+  created_at     DateTime?        @default(now()) @db.Timestamptz(6)
+  blog_post_tags blog_post_tags[]
+}
+
+model chat_sessions {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  title      String?
+  messages   Json     @default("[]")
+  scratchpad Json     @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, updated_at(sort: Desc)], map: "idx_chat_sessions_user_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model custom_events {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  content    String?
+  event_date DateTime  @db.Date
+  location   String?
+  created_by String?   @db.Uuid
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  status     String    @default("published")
+  users      users?    @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([created_by], map: "idx_custom_events_created_by")
+  @@index([event_date], map: "idx_custom_events_date")
+  @@index([status], map: "idx_custom_events_status")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model documents {
+  id           String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  content      String?
+  metadata     Json?
+  /// pgvector(384); read/write only via $queryRaw (OPERATOR from .db-state.json vector_distance_operator)
+  embedding    Unsupported("vector")?
+  source_key   String?                @unique
+  content_hash String?
+
+  @@index([embedding])
+}
+
+model person_details_private {
+  person_id         String    @id @db.Uuid
+  phone_number      String?
+  occupation        String?
+  current_residence String?
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+  persons           persons   @relation(fields: [person_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model persons {
+  id                                            String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name                                     String
+  gender                                        gender_enum
+  birth_year                                    Int?
+  birth_month                                   Int?
+  birth_day                                     Int?
+  death_year                                    Int?
+  death_month                                   Int?
+  death_day                                     Int?
+  is_deceased                                   Boolean                    @default(false)
+  is_in_law                                     Boolean                    @default(false)
+  birth_order                                   Int?
+  generation                                    Int?
+  other_names                                   String?
+  avatar_url                                    String?
+  note                                          String?
+  created_at                                    DateTime?                  @default(now()) @db.Timestamptz(6)
+  updated_at                                    DateTime?                  @default(now()) @db.Timestamptz(6)
+  birth_date_text                               String?
+  death_date_text                               String?
+  branch                                        String?
+  /// read-only: GENERATED ALWAYS AS (f_name_search_norm(...)) STORED; never write
+  name_search                                   String?                    @default(dbgenerated("f_name_search_norm(((((full_name || ' '::text) || COALESCE((birth_year)::text, ''::text)) || ' '::text) || COALESCE((generation)::text, ''::text)))"))
+  additional_data_requests                      additional_data_requests[]
+  person_details_private                        person_details_private?
+  relationships_relationships_person_aTopersons relationships[]            @relation("relationships_person_aTopersons")
+  relationships_relationships_person_bTopersons relationships[]            @relation("relationships_person_bTopersons")
+
+  @@index([birth_year], map: "idx_persons_birth_year")
+  @@index([full_name], map: "idx_persons_full_name")
+  @@index([gender], map: "idx_persons_gender")
+  @@index([generation], map: "idx_persons_generation")
+  @@index([is_deceased], map: "idx_persons_is_deceased")
+  @@index([name_search(ops: raw("gin_trgm_ops"))], map: "idx_persons_name_search_trgm", type: Gin)
+}
+
+model phone_otp_requests {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone_number           String
+  otp_hash               String
+  sent_at                DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at             DateTime  @db.Timestamptz(6)
+  resend_available_at    DateTime  @db.Timestamptz(6)
+  attempts               Int       @default(0)
+  max_attempts           Int       @default(5)
+  verified_at            DateTime? @db.Timestamptz(6)
+  invalidated_at         DateTime? @db.Timestamptz(6)
+  failure_reason         String?
+  provider_request_id    String?
+  reset_grant_hash       String?
+  reset_grant_expires_at DateTime? @db.Timestamptz(6)
+  reset_grant_used_at    DateTime? @db.Timestamptz(6)
+
+  @@index([phone_number], map: "idx_phone_otp_requests_phone")
+  @@index([sent_at(sort: Desc)], map: "idx_phone_otp_requests_sent_at")
+}
+
+model profiles {
+  id                                                                       String                     @id @db.Uuid
+  role                                                                     user_role_enum             @default(member)
+  is_active                                                                Boolean                    @default(false)
+  created_at                                                               DateTime?                  @default(now()) @db.Timestamptz(6)
+  updated_at                                                               DateTime?                  @default(now()) @db.Timestamptz(6)
+  phone_number                                                             String?                    @unique
+  phone_auth_expires_at                                                    DateTime?                  @db.Timestamptz(6)
+  full_name                                                                String?
+  birth_year                                                               Int?
+  birth_month                                                              Int?
+  birth_day                                                                Int?
+  branch                                                                   String?
+  generation                                                               Int?
+  address                                                                  String?
+  profile_completed_at                                                     DateTime?                  @db.Timestamptz(6)
+  additional_data_requests_additional_data_requests_reviewed_byToprofiles  additional_data_requests[] @relation("additional_data_requests_reviewed_byToprofiles")
+  additional_data_requests_additional_data_requests_submitted_byToprofiles additional_data_requests[] @relation("additional_data_requests_submitted_byToprofiles")
+  users                                                                    users                      @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([is_active], map: "idx_profiles_is_active")
+  @@index([phone_number], map: "idx_profiles_phone_number")
+  @@index([role], map: "idx_profiles_role")
+}
+
+model refresh_tokens {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String    @db.Uuid
+  family_id      String    @db.Uuid
+  token_hash     String    @unique
+  parent_id      String?   @db.Uuid
+  replaced_by_id String?   @db.Uuid
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at     DateTime  @db.Timestamptz(6)
+  rotated_at     DateTime? @db.Timestamptz(6)
+  revoked_at     DateTime? @db.Timestamptz(6)
+  revoked_reason String?
+  user_agent     String?
+  ip             String?
+  users          users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([family_id], map: "idx_refresh_tokens_family_id")
+  @@index([user_id], map: "idx_refresh_tokens_user_id")
+}
+
+model login_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  /// login_success | login_failed | admin_revoke_session | admin_revoke_all | admin_lock | admin_unlock | audit_dropped (CHECK in the migration)
+  event_type     String
+  user_id        String?  @db.Uuid
+  phone_number   String?
+  /// password | otp | register | password_reset (CHECK in the migration)
+  method         String?
+  failure_reason String?
+  ip             String?
+  user_agent     String?
+  family_id      String?  @db.Uuid
+  actor_id       String?  @db.Uuid
+  /// only on audit_dropped rows
+  dropped_count  Int?
+  user           users?   @relation("login_events_user", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  actor          users?   @relation("login_events_actor", fields: [actor_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "idx_login_events_created_at")
+  @@index([user_id, created_at(sort: Desc)], map: "idx_login_events_user_created")
+  @@index([ip], map: "idx_login_events_ip")
+  @@index([phone_number(ops: raw("gin_trgm_ops"))], type: Gin, map: "idx_login_events_phone_trgm")
+}
+
+model relationships {
+  id                                      String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type                                    relationship_type_enum
+  person_a                                String                 @db.Uuid
+  person_b                                String                 @db.Uuid
+  note                                    String?
+  created_at                              DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at                              DateTime?              @default(now()) @db.Timestamptz(6)
+  persons_relationships_person_aTopersons persons                @relation("relationships_person_aTopersons", fields: [person_a], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  persons_relationships_person_bTopersons persons                @relation("relationships_person_bTopersons", fields: [person_b], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([person_a, person_b, type])
+  @@index([person_a], map: "idx_relationships_person_a")
+  @@index([person_b], map: "idx_relationships_person_b")
+  @@index([type], map: "idx_relationships_type")
+}
+
+model users {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String           @unique
+  /// G-PW: bcrypt hash copied byte-identically from auth.users; only PasswordWriteService may write
+  password_hash      String?
+  phone              String?
+  email_confirmed_at DateTime?        @db.Timestamptz(6)
+  last_sign_in_at    DateTime?        @db.Timestamptz(6)
+  user_metadata      Json             @default("{}")
+  created_at         DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime         @default(now()) @db.Timestamptz(6)
+  blog_posts         blog_posts[]
+  chat_sessions      chat_sessions[]
+  custom_events      custom_events[]
+  profiles           profiles?
+  refresh_tokens     refresh_tokens[]
+  login_events_user  login_events[]   @relation("login_events_user")
+  login_events_actor login_events[]   @relation("login_events_actor")
+}
+
+enum additional_data_request_status_enum {
+  pending
+  approved
+  rejected
+}
+
+enum blog_post_status {
+  draft
+  review
+  published
+}
+
+enum gender_enum {
+  male
+  female
+  other
+}
+
+enum relationship_type_enum {
+  marriage
+  biological_child
+  adopted_child
+}
+
+enum user_role_enum {
+  admin
+  editor
+  member
+}

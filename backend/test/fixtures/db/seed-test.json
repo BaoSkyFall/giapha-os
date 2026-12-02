@@ -1,0 +1,43 @@
+{
+  "_comment": "Synthetic fixtures for giapha_test (scripts/db/seed-test.ts). Test-only accounts and PINs; no production data. Hashes are generated at seed time as bcrypt $2a$ (cost 10); sampled real hashes (default PIN only, ids anonymized) are added at seed time when giapha is available and are never written to this file.",
+  "users": [
+    { "id": "00000000-0000-4000-8000-000000000001", "email": "admin@fixture.test", "pin": "135790", "role": "admin", "is_active": true, "phone": "+84900000001", "email_confirmed": true, "full_name": "Admin Fixture" },
+    { "id": "00000000-0000-4000-8000-000000000002", "email": "editor@fixture.test", "pin": "246801", "role": "editor", "is_active": true, "phone": null, "email_confirmed": true, "full_name": "Editor Fixture" },
+    { "id": "00000000-0000-4000-8000-000000000003", "email": "member-84900000003@otp.giapha.local", "pin": "112233", "role": "member", "is_active": true, "phone": "+84900000003", "email_confirmed": true, "full_name": "Member Fixture" },
+    { "id": "00000000-0000-4000-8000-000000000004", "email": "member-84900000004@otp.giapha.local", "pin": "000000", "role": "member", "is_active": false, "phone": "+84900000004", "email_confirmed": true, "full_name": null },
+    { "id": "00000000-0000-4000-8000-000000000005", "email": "unconfirmed@fixture.test", "pin": "998877", "role": "admin", "is_active": true, "phone": null, "email_confirmed": false, "full_name": null }
+  ],
+  "persons": [
+    { "id": "10000000-0000-4000-8000-000000000001", "full_name": "Phạm Văn Tổ", "gender": "male", "birth_year": 1900, "generation": 1, "is_deceased": true, "branch": null },
+    { "id": "10000000-0000-4000-8000-000000000002", "full_name": "Nguyễn Thị Bà", "gender": "female", "birth_year": 1905, "generation": 1, "is_deceased": true, "is_in_law": true, "branch": null },
+    { "id": "10000000-0000-4000-8000-000000000003", "full_name": "Phạm Văn Thiệp", "gender": "male", "birth_year": 1930, "generation": 2, "is_deceased": true, "branch": "Phái Nhất - Chi Nhất" },
+    { "id": "10000000-0000-4000-8000-000000000004", "full_name": "Phạm Thị Hoa", "gender": "female", "birth_year": 1933, "generation": 2, "is_deceased": false, "branch": "Phái Nhất - Chi Hai" },
+    { "id": "10000000-0000-4000-8000-000000000005", "full_name": "Phạm Đức Anh", "gender": "male", "birth_year": 1960, "generation": 3, "is_deceased": false, "branch": "Phái Nhất - Chi Nhất" },
+    { "id": "10000000-0000-4000-8000-000000000006", "full_name": "Trần Thị Dâu", "gender": "female", "birth_year": 1962, "generation": 3, "is_deceased": false, "is_in_law": true, "branch": null },
+    { "id": "10000000-0000-4000-8000-000000000007", "full_name": "Phạm Minh Châu", "gender": "other", "birth_year": null, "generation": 4, "is_deceased": false, "branch": "Phái Nhì - Chi Ba" }
+  ],
+  "relationships": [
+    { "type": "marriage", "person_a": "10000000-0000-4000-8000-000000000001", "person_b": "10000000-0000-4000-8000-000000000002" },
+    { "type": "biological_child", "person_a": "10000000-0000-4000-8000-000000000001", "person_b": "10000000-0000-4000-8000-000000000003" },
+    { "type": "biological_child", "person_a": "10000000-0000-4000-8000-000000000001", "person_b": "10000000-0000-4000-8000-000000000004" },
+    { "type": "biological_child", "person_a": "10000000-0000-4000-8000-000000000003", "person_b": "10000000-0000-4000-8000-000000000005" },
+    { "type": "marriage", "person_a": "10000000-0000-4000-8000-000000000005", "person_b": "10000000-0000-4000-8000-000000000006" },
+    { "type": "adopted_child", "person_a": "10000000-0000-4000-8000-000000000005", "person_b": "10000000-0000-4000-8000-000000000007" }
+  ],
+  "person_details_private": [
+    { "person_id": "10000000-0000-4000-8000-000000000005", "phone_number": "0900000005", "occupation": "Kỹ sư", "current_residence": "Hà Nội" }
+  ],
+  "custom_events": [
+    { "id": "20000000-0000-4000-8000-000000000001", "name": "Giỗ Tổ", "event_date": "2026-04-10", "status": "published", "created_by": "00000000-0000-4000-8000-000000000001" },
+    { "id": "20000000-0000-4000-8000-000000000002", "name": "Họp họ (nháp)", "event_date": "2026-12-01", "status": "draft", "created_by": "00000000-0000-4000-8000-000000000002" }
+  ],
+  "blog": {
+    "categories": [ { "id": "30000000-0000-4000-8000-000000000001", "name": "Tin tức", "slug": "tin-tuc" } ],
+    "tags": [ { "id": "31000000-0000-4000-8000-000000000001", "name": "dong-ho" } ],
+    "posts": [
+      { "id": "32000000-0000-4000-8000-000000000001", "title": "Bài đã đăng", "slug": "bai-da-dang", "status": "published", "author_id": "00000000-0000-4000-8000-000000000001" },
+      { "id": "32000000-0000-4000-8000-000000000002", "title": "Bản nháp", "slug": "ban-nhap", "status": "draft", "author_id": "00000000-0000-4000-8000-000000000002" }
+    ]
+  },
+  "documents": { "count": 20, "dimensions": 384 }
+}

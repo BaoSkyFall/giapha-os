@@ -11,6 +11,7 @@ Phù hợp với người Việt Nam.
 - [Các tính năng chính](#các-tính-năng-chính)
 - [Demo](#demo)
 - [Hình ảnh Giao diện](#hình-ảnh-giao-diện)
+- [Local development (NestJS migration)](#local-development-nestjs-migration)
 - [Cài đặt và Chạy dự án](#cài-đặt-và-chạy-dự-án)
   - [Cách 1: Deploy nhanh lên Vercel](#cách-1-deploy-nhanh-lên-vercel)
   - [Cách 2: Chạy trên máy cá nhân](#cách-2-chạy-trên-máy-cá-nhân)
@@ -56,6 +57,37 @@ Phù hợp với người Việt Nam.
 
 More screenshots: [docs/screenshots/](docs/screenshots/)
 
+## Local development (NestJS migration)
+
+> Branch `feat/nestjs-migration`. Plan: `.omc/plans/supabase-to-nestjs-migration.md` (§10 is the full ordered runbook).
+> Until Phase 5 the frontend still talks to remote Supabase; until Phase 7 the AI service does too.
+
+### Layout & ports
+
+| Path | Service | Port |
+|---|---|---|
+| `frontend/` | Next.js app | 3002 |
+| `backend/` | NestJS 11 + Prisma API (`/v1/*`) | 4000 |
+| rag repo (separate) | Python AI service | 5000 |
+| `docker-compose.yml` | Postgres 16 + pgvector (host port) | 5434 |
+
+Legacy Supabase SQL lives in `docs/legacy-supabase/`; migration notes in `docs/migration/`.
+
+### Runbook (skeleton)
+
+1. **Database:** `docker compose up -d` → wait until healthy (pgvector image, host port 5434).
+2. **Backend env + deps:** `cd backend && cp .env.example .env` (fill secrets) `&& npm ci`.
+3. **Restore & transform** (Phase 1): `npm run db:restore -- <dump> && npm run db:transform && npm run db:password-gate && npm run db:counts`.
+4. **Schema checks:** `npm run db:schema-diff && npx prisma validate`; `npm run db:search-parity`.
+5. **Backend tests:** `npm run db:seed-test && npm run test && npm run test:e2e`.
+6. **Run backend:** `npm run start:dev` → `curl http://localhost:4000/v1/health` (200); `/v1/health/db` checks Postgres.
+7. **Call-site inventory:** `npm run verify:callsites` → `docs/migration/callsite-inventory.csv`.
+8. **Frontend:** `cd ../frontend && cp .env.example .env.local` (set `BACKEND_INTERNAL_URL=http://localhost:4000`, `BACK_END_AI_URL=http://localhost:5000`) `&& npm ci && npm run lint && npm run build && npm run dev` → http://localhost:3002.
+9. **AI service** (rag repo): start on :5000 → `curl http://localhost:5000/health`.
+10. **E2E:** backend on `giapha_e2e` + AI + frontend → `npx playwright test`.
+
+---
+
 ## Cài đặt và Chạy dự án
 
 Chỉ cần khoảng 10 -> 15 phút là bạn có thể tự dựng hệ thống gia phả cho gia đình mình.
@@ -92,7 +124,7 @@ Bạn sẽ có một đường link website để sử dụng ngay.
 
 Yêu cầu: máy đã cài [Node.js](https://nodejs.org/en) và [Bun](https://bun.sh/)
 
-1. Clone hoặc tải project về máy.
+1. Clone hoặc tải project về máy, rồi `cd frontend`.
 2. Đổi tên file `.env.example` thành `.env.local`.
 3. Mở file `.env.local` và điền các giá trị đã lưu ở **bước 1**.
 
@@ -113,7 +145,7 @@ bun install
 bun run dev
 ```
 
-Mở trình duyệt và truy cập: `http://localhost:3000`
+Mở trình duyệt và truy cập: `http://localhost:3002`
 
 ---
 

@@ -1,0 +1,29 @@
+{
+  "_comment": "Synthetic accounts added to giapha_e2e (template of giapha) by scripts/db/seed-e2e-users.ts for Playwright. Test-only PINs; prod users/hashes are untouched.",
+  "users": [
+    {
+      "id": "e2e00000-0000-4000-8000-000000000001",
+      "email": "e2e-admin@fixture.test",
+      "pin": "123987",
+      "role": "admin",
+      "phone": "+84919000001",
+      "full_name": "E2E Admin"
+    },
+    {
+      "id": "e2e00000-0000-4000-8000-000000000002",
+      "email": "e2e-editor@fixture.test",
+      "pin": "456321",
+      "role": "editor",
+      "phone": "+84919000002",
+      "full_name": "E2E Editor"
+    },
+    {
+      "id": "e2e00000-0000-4000-8000-000000000003",
+      "email": "member-84919000003@otp.giapha.local",
+      "pin": "778899",
+      "role": "member",
+      "phone": "+84919000003",
+      "full_name": "E2E Member"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Local development database only (plan §4, step 0.3).
+# Image: pgvector/pgvector:pg16 (Postgres 16 + pgvector; prod keeps `documents` embeddings).
+# Host port defaults to 5434 because 5433/5432 are taken by native PostgreSQL services on the
+# primary dev machine; override with POSTGRES_HOST_PORT.
+# The prod dump directory is mounted read-only for backend/scripts/db/restore-raw.sh
+# (override with GIAPHA_DUMPS_DIR).
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: giapha-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "${POSTGRES_HOST_PORT:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+      - "${GIAPHA_DUMPS_DIR:-C:/Users/Admin/giapha-dumps}:/dumps:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d giapha_empty"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
