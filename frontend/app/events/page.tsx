@@ -9,10 +9,14 @@ import { publicEndpoints } from "@/lib/api/endpoints/content";
 import { serverFetch } from "@/lib/api/server";
 import { computeEvents, type CustomEventRecord } from "@/utils/eventHelpers";
 import { unstable_rethrow } from "next/navigation";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Sự kiện gia phả",
-};
+export const metadata = pageMetadata({
+  title: "Sự kiện gia phả – Ngày giỗ, lễ tộc",
+  description:
+    "Lịch ngày giỗ (âm lịch), lễ và sự kiện chung của Tộc Phạm Phú, kèm địa điểm nhà thờ tộc để con cháu sắp xếp tham dự.",
+  path: "/events",
+});
 
 export default async function PublicEventsPage() {
   type PublicEventsData = {

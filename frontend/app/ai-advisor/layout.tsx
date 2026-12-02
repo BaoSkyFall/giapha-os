@@ -1,9 +1,11 @@
 import Header from "@/components/Header";
 import config from "@/app/config";
+import { NOINDEX } from "@/lib/seo";
 
 export const metadata = {
-  title: "Trợ lý AI Tộc Phạm Phú",
+  title: "Trợ lý AI",
   description: "Hỏi đáp về thành viên và lịch sử dòng họ",
+  robots: NOINDEX,
 };
 
 /** App-style layout: site header + a full-height chat workspace (no footer, as in pen 07). */

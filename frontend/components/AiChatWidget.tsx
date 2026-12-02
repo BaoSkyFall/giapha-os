@@ -20,6 +20,8 @@ export default function AiChatWidget() {
   useEffect(() => {
     const alreadyShown = sessionStorage.getItem("ai-widget-shown");
     if (alreadyShown) return;
+    // On phones the bubble covers the hero copy; there the button alone is enough.
+    if (window.matchMedia("(max-width: 767px)").matches) return;
 
     const timer = setTimeout(() => {
       setIsOpen(true);

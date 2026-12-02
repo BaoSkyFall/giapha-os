@@ -261,7 +261,8 @@ export default function ArticleContent({
                             prose-li:mb-3 prose-li:text-altar-wood/70 prose-li:leading-relaxed
                             first:prose-p:first-letter:text-5xl first:prose-p:first-letter:font-serif first:prose-p:first-letter:text-heritage-red first:prose-p:first-letter:float-left first:prose-p:first-letter:mr-3 first:prose-p:first-letter:leading-none"
                         dangerouslySetInnerHTML={{
-                            __html: post.content || "",
+                            // The page title is the only <h1>; headings inside stored content start at h2.
+                            __html: (post.content || "").replace(/<(\/?)h1(\s|>)/gi, "<$1h2$2"),
                         }}
                     />
                 </motion.article>

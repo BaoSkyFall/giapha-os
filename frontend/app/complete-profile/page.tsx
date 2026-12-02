@@ -1,3 +1,4 @@
+import { NOINDEX } from "@/lib/seo";
 import CompleteProfileClient from "@/app/complete-profile/CompleteProfileClient";
 import {
   FALLBACK_BRANCH_OPTIONS,
@@ -5,6 +6,8 @@ import {
 } from "@/utils/auth/profile";
 import { getProfile, getUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
+
+export const metadata = { title: "Hoàn tất hồ sơ", robots: NOINDEX };
 
 export default async function CompleteProfilePage() {
   const user = await getUser();

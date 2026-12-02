@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import LandingHero from "@/components/LandingHero";
@@ -36,6 +38,17 @@ function selectLandingHighlightPosts(posts: LandingHighlightPostRow[]) {
     LANDING_HIGHLIGHT_POST_LIMIT,
   );
 }
+
+const HOME_TITLE = "Gia phả Tộc Phạm Phú | Dòng họ Phạm Phú, Quảng Nam";
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: HOME_TITLE,
+    description:
+      "Gia phả số hóa dòng họ Phạm Phú gốc Đông Bàn, Quảng Nam: phả hệ, tiểu sử tiền nhân, tư liệu và sự kiện của tộc.",
+    path: "/",
+  }),
+  title: { absolute: HOME_TITLE },
+};
 
 export default async function HomePage() {
   // Anonymous public façade (published events + date columns of persons) and the public blog list.

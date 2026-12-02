@@ -1,3 +1,4 @@
+import { NOINDEX } from "@/lib/seo";
 import config from "@/app/config";
 import DashboardHeader from "@/components/DashboardHeader";
 import DashboardSidebar from "@/components/DashboardSidebar";
@@ -7,6 +8,8 @@ import { getProfile, getUser } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import React from "react";
+
+export const metadata = { title: "Quản trị", robots: NOINDEX };
 
 export default async function DashboardLayout({
   children,

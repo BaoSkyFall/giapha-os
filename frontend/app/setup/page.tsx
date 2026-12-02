@@ -1,9 +1,12 @@
+import { NOINDEX } from "@/lib/seo";
 import Footer from "@/components/Footer";
 import { promises as fs } from "fs";
 import { ArrowLeft, Database, Play } from "lucide-react";
 import Link from "next/link";
 import path from "path";
 import CopyButton from "./CopyButton";
+
+export const metadata = { title: "Thiết lập", robots: NOINDEX };
 
 export default async function SetupPage() {
   let schemaContent = "";

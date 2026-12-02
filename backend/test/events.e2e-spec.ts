@@ -89,7 +89,9 @@ const EVENT_KEYS = ['content', 'created_by', 'event_date', 'id', 'location', 'na
   it('public landing/events are anonymous and expose minimal fields only', async () => {
     const landing = await send(d, 'GET', '/v1/public/landing', '');
     expect(landing.status).toBe(200);
-    expect(landing.body.persons).toHaveLength(await d.prisma.persons.count());
+    expect(landing.body.persons).toHaveLength(await d.prisma.persons.count({ where: { is_deceased: true } }));
+    // Living members' names/birth dates are never exposed anonymously.
+    expect(landing.body.persons.every((p: { is_deceased: boolean }) => p.is_deceased)).toBe(true);
     expect(Object.keys(landing.body.persons[0]).sort()).toEqual(
       ['birth_day', 'birth_month', 'birth_year', 'death_day', 'death_month', 'death_year', 'full_name', 'id', 'is_deceased'].sort(),
     );
@@ -101,6 +103,7 @@ const EVENT_KEYS = ['content', 'created_by', 'event_date', 'id', 'location', 'na
     const events = await send(d, 'GET', '/v1/public/events', '');
     expect(events.status).toBe(200);
     expect(Object.keys(events.body.persons[0])).toContain('avatar_url');
+    expect(events.body.persons.every((p: { is_deceased: boolean }) => p.is_deceased)).toBe(true);
     expect(events.body.customEvents.map((e: { id: string }) => e.id)).not.toContain(EV.draft);
   });
 });

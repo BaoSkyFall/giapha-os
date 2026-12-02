@@ -249,8 +249,12 @@ export default function EventsList({
     if (!showDeceasedBirthdays) {
       result = result.filter((e) => !(e.type === "birthday" && e.isDeceased));
     }
+    if (!allowCustomEventManagement) {
+      // Public view: one-off events that already happened are noise ("Giỗ Tổ 26/04" in December).
+      result = result.filter((e) => e.daysUntil >= 0);
+    }
     return result;
-  }, [allEvents, filter, showDeceasedBirthdays]);
+  }, [allEvents, filter, showDeceasedBirthdays, allowCustomEventManagement]);
 
   // Split into upcoming (within 365 days) and far away
   const upcoming = filtered.filter((e) => e.daysUntil <= 365);

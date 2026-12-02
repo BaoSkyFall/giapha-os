@@ -6,6 +6,20 @@ const nextConfig: NextConfig = {
   // Pin the workspace root: a stray lockfile in a parent directory otherwise makes Turbopack
   // infer the wrong root and serve 404s for every page in dev.
   turbopack: { root: __dirname },
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+        ],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

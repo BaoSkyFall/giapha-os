@@ -5,6 +5,7 @@ import NavigationProgress from "@/components/NavigationProgress";
 import AiChatWidget from "@/components/AiChatWidget";
 import { Analytics } from "@vercel/analytics/next";
 import { getUser, getProfile } from "@/lib/auth/session";
+import { DEFAULT_OG_IMAGE, JsonLd, ORGANIZATION_JSON_LD, SITE_URL } from "@/lib/seo";
 import config from "./config";
 import "./globals.css";
 
@@ -16,25 +17,22 @@ const playfair = Playfair_Display({
   subsets: ["latin", "vietnamese"],
   variable: "--font-playfair",
 });
+// Pages set their own title/description/canonical (lib/seo.ts pageMetadata). No canonical here:
+// a layout canonical would be inherited by every page and point them all at the homepage.
 export const metadata: Metadata = {
-  title: config.siteName,
+  title: {
+    default: `${config.siteName} – Gia phả dòng họ Phạm Phú`,
+    template: `%s | ${config.siteName}`,
+  },
   description:
-    "Tộc Phạm Phú - Gia phả dòng họ Phạm Phú, lưu giữ và kết nối thế hệ.",
-  metadataBase: new URL("https://tocphamphu.com"),
+    "Gia phả số hóa dòng họ Phạm Phú gốc Đông Bàn, Quảng Nam: phả hệ, tiểu sử tiền nhân, tư liệu và sự kiện của tộc.",
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     title: "Tộc Phạm Phú",
     description:
       "Gia phả dòng họ Phạm Phú - Lưu giữ truyền thống, kết nối thế hệ.",
-    url: "https://tocphamphu.com",
     siteName: "Tộc Phạm Phú",
-    images: [
-      {
-        url: "/phamphuthu_1.png",
-        width: 828,
-        height: 1200,
-        alt: "Phạm Phú Thứ",
-      },
-    ],
+    images: [DEFAULT_OG_IMAGE],
     locale: "vi_VN",
     type: "website",
   },
@@ -43,7 +41,7 @@ export const metadata: Metadata = {
     title: "Tộc Phạm Phú",
     description:
       "Gia phả dòng họ Phạm Phú - Lưu giữ truyền thống, kết nối thế hệ.",
-    images: ["/phamphuthu_1.png"],
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 
@@ -72,6 +70,7 @@ export default async function RootLayout({
           <AiChatWidget />
         </AuthProvider>
         <Analytics />
+        <JsonLd data={ORGANIZATION_JSON_LD} />
       </body>
     </html>
   );
