@@ -1,24 +1,26 @@
 "use client";
 
-import { FAQ_CHIPS, type FaqChip } from "./data";
-import { useState, useCallback, useRef, useEffect } from "react";
-import type { ChatMessage, StreamChunk } from "@/types/ai-advisor";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { AnswerMode, CandidatePerson, ChatMessage, StreamChunk, StructuredAnswerPayload } from "@/types/ai-advisor";
+import { profileHref } from "@/lib/ai/structured";
+import { candidateFollowUp } from "@/components/chat/cards/format";
+import AdvisorSidebar from "./components/AdvisorSidebar";
+import Composer, { type ComposerHandle } from "./components/Composer";
+import { AssistantMessage, ThinkingState, UserBubble, type ProgressStep } from "./components/MessageList";
+import SessionHeader from "./components/SessionHeader";
+import WelcomeState from "./components/WelcomeState";
+import { normalizeForSearch } from "./lib/groupSessions";
+import {
+  supportsSessionActions,
+  toSessionMeta,
+  type ServerSessionRow,
+  type SessionMeta,
+  type SessionSource,
+  type ThreadMessage,
+} from "./types";
 
 // ─────────────────────────────────────────────────────────────
-// Session types
-// ─────────────────────────────────────────────────────────────
-
-type SessionSource = "local" | "server";
-
-interface SessionMeta {
-  id: string;
-  title: string;
-  updatedAt: string;
-  source: SessionSource;
-}
-
-// ─────────────────────────────────────────────────────────────
-// localStorage helpers (anonymous + legacy sessions)
+// Device-only (legacy) sessions in localStorage: listed and deletable, never created anew.
 // ─────────────────────────────────────────────────────────────
 
 const LS_SESSION_INDEX = "ai_sessions";
@@ -27,8 +29,10 @@ function loadLocalSessionIndex(): SessionMeta[] {
   try {
     const raw = localStorage.getItem(LS_SESSION_INDEX);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as Array<Omit<SessionMeta, "source"> & { source?: SessionSource }>;
-    return parsed.map((s) => ({ ...s, source: s.source ?? "local" }));
+    const parsed = JSON.parse(raw) as Array<{ id: string; title: string; updatedAt: string; source?: string }>;
+    return parsed
+      .filter((s) => (s.source ?? "local") === "local" && typeof s.id === "string")
+      .map((s) => ({ id: s.id, title: s.title || "Cuộc trò chuyện", updatedAt: s.updatedAt, source: "local" as const }));
   } catch {
     return [];
   }
@@ -36,9 +40,10 @@ function loadLocalSessionIndex(): SessionMeta[] {
 
 function saveLocalSessionIndex(sessions: SessionMeta[]): void {
   try {
-    // Only persist local-source sessions to the index
-    const localOnly = sessions.filter((s) => s.source === "local");
-    localStorage.setItem(LS_SESSION_INDEX, JSON.stringify(localOnly));
+    const local = sessions
+      .filter((s) => s.source === "local")
+      .map(({ id, title, updatedAt }) => ({ id, title, updatedAt, source: "local" }));
+    localStorage.setItem(LS_SESSION_INDEX, JSON.stringify(local));
   } catch (err) {
     console.error({ err }, "Failed to save local session index");
   }
@@ -70,512 +75,790 @@ function deleteLocalSession(sessionId: string): void {
 }
 
 // ─────────────────────────────────────────────────────────────
-// UI helpers
-// ─────────────────────────────────────────────────────────────
 
-const STEP_LABELS: Record<string, string> = {
-  parsing:   "Phân tích câu hỏi",
-  searching: "Truy vấn cơ sở dữ liệu",
-  verifying: "Xác minh danh tính",
-  narrating: "Tổng hợp hồ sơ thành viên",
-};
+let keySeq = 0;
+const nextKey = () => `m${Date.now().toString(36)}${(keySeq++).toString(36)}`;
 
-const ALL_STEPS = ["parsing", "searching", "verifying", "narrating"];
-
-// ─────────────────────────────────────────────────────────────
-// Sub-components
-// ─────────────────────────────────────────────────────────────
-
-function UserMessage({ content }: { content: string }) {
-  return (
-    <div className="flex justify-end animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="max-w-[70%] bg-white shadow-md rounded-2xl rounded-tr-none p-4 border-r-4 border-[#E8B931]">
-        <p className="text-[#201212] leading-relaxed">{content}</p>
-      </div>
-    </div>
-  );
+function toThread(messages: ChatMessage[]): ThreadMessage[] {
+  return messages
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    .map((m) => ({ ...m, key: nextKey() }));
 }
 
-function AiMessage({ content }: { content: string }) {
-  const lines = content.split("\n").filter((l) => l.trim() !== "");
-  return (
-    <div className="flex justify-start animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-      <div className="max-w-[80%] flex gap-4">
-        <div className="flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-[#B31D1D] flex items-center justify-center shadow-lg border-2 border-[#E8B931]/30">
-            <span className="material-symbols-outlined text-white text-xl">temple_buddhist</span>
-          </div>
-        </div>
-        <div className="bg-white shadow-xl rounded-2xl rounded-tl-none overflow-hidden border-t-4 border-[#B31D1D]">
-          <div className="h-1 bg-gradient-to-r from-[#E8B931] via-[#B31D1D] to-[#E8B931] opacity-50" />
-          <div className="p-5">
-            <div className="text-[#201212] leading-relaxed space-y-2">
-              {lines.map((line, i) =>
-                line.startsWith("- ") ? (
-                  <li key={i} className="flex items-start gap-3 list-none">
-                    <span className="w-5 h-5 rounded-full bg-[#E8B931]/20 flex items-center justify-center mt-0.5 shrink-0">
-                      <span className="w-2 h-2 rounded-full bg-[#E8B931]" />
-                    </span>
-                    <span dangerouslySetInnerHTML={{ __html: line.slice(2).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>") }} />
-                  </li>
-                ) : (
-                  <p key={i} dangerouslySetInnerHTML={{ __html: line.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>") }} />
-                )
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+/** Strip client-only flags before persisting device-only sessions. */
+function toStored(messages: ThreadMessage[]): ChatMessage[] {
+  return messages
+    .filter((m) => !m.isError && !m.stopped)
+    .map(({ role, content, timestamp, mode, structured }) => ({ role, content, timestamp, mode, structured }));
 }
 
-function ThinkingState({ steps }: { steps: string[] }) {
-  return (
-    <div className="flex justify-start animate-in fade-in duration-500">
-      <div className="max-w-[80%] flex gap-4">
-        <div className="flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-[#B31D1D]/20 flex items-center justify-center border-2 border-[#B31D1D]/10">
-            <span className="material-symbols-outlined text-[#B31D1D] text-xl animate-pulse">psychology</span>
-          </div>
-        </div>
-        <div className="bg-[#F1EDE2]/50 border border-[#E8B931]/10 p-4 rounded-2xl rounded-tl-none">
-          <div className="flex items-center gap-3 text-slate-500 mb-2">
-            <div className="flex gap-1">
-              <span className="w-1.5 h-1.5 bg-[#B31D1D] rounded-full animate-bounce [animation-delay:-0.3s]" />
-              <span className="w-1.5 h-1.5 bg-[#B31D1D] rounded-full animate-bounce [animation-delay:-0.15s]" />
-              <span className="w-1.5 h-1.5 bg-[#B31D1D] rounded-full animate-bounce" />
-            </div>
-            <span className="text-xs font-medium italic">Đang tìm kiếm trong gia phả...</span>
-          </div>
-          {steps.length > 0 && (
-            <div className="flex flex-col gap-1.5 border-l border-[#B31D1D]/30 pl-3">
-              {ALL_STEPS.map((step) => {
-                const idx = steps.indexOf(step);
-                if (idx === -1) return null;
-                const done = idx < steps.length - 1;
-                return (
-                  <div key={step} className="flex items-center gap-2">
-                    {done
-                      ? <span className="material-symbols-outlined text-[14px] text-emerald-600">check_circle</span>
-                      : <span className="w-3 h-3 border-2 border-[#B31D1D] border-t-transparent rounded-full animate-spin" />
-                    }
-                    <span className={`text-[10px] uppercase tracking-widest font-bold ${done ? "text-slate-400" : "text-[#B31D1D]"}`}>
-                      {STEP_LABELS[step] ?? step}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+/** Optimistic rollback: put back only the affected row (re-inserted if it was removed). */
+function restoreRow(list: SessionMeta[], row: SessionMeta): SessionMeta[] {
+  return list.some((x) => x.id === row.id) ? list.map((x) => (x.id === row.id ? row : x)) : [...list, row];
 }
 
-function ChatInput({ onSend, onFaq, disabled }: {
-  onSend: (msg: string) => void;
-  onFaq: (chip: FaqChip) => void;
-  disabled: boolean;
-}) {
-  const [value, setValue] = useState("");
-  const handleSend = () => { if (!value.trim() || disabled) return; onSend(value.trim()); setValue(""); };
-  const handleKey = (e: React.KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } };
-
-  return (
-    <div className="p-6 bg-[#FFFCF5] border-t border-[#E8B931]/20 flex-shrink-0">
-      <div className="max-w-4xl mx-auto flex flex-col gap-4">
-        <div className="flex flex-wrap gap-2">
-          {FAQ_CHIPS.slice(0, 4).map((chip) => (
-            <button key={chip.question} onClick={() => onFaq(chip)} disabled={disabled}
-              className="px-4 py-1.5 rounded-full bg-white border border-[#E8B931]/30 text-xs font-medium text-slate-600 hover:border-[#B31D1D] hover:text-[#B31D1D] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
-              {chip.label}
-            </button>
-          ))}
-        </div>
-        <div className="relative flex items-center group">
-          <div className="absolute left-4 flex items-center text-[#B31D1D]/40 group-focus-within:text-[#B31D1D] transition-colors pointer-events-none">
-            <span className="material-symbols-outlined">auto_awesome</span>
-          </div>
-          <input id="ai-chat-input" type="text" value={value} onChange={(e) => setValue(e.target.value)}
-            onKeyDown={handleKey} disabled={disabled}
-            placeholder="Hỏi về bất kỳ thành viên, sự kiện hoặc lịch sử tộc Phạm Phú..."
-            className="w-full pl-12 pr-16 py-4 bg-white rounded-2xl border-2 border-[#E8B931]/20 focus:border-[#B31D1D] focus:outline-none shadow-lg transition-all text-[#201212] disabled:opacity-60 disabled:cursor-not-allowed" />
-          <button onClick={handleSend} disabled={disabled || !value.trim()} aria-label="Gửi"
-            className="absolute right-3 p-2 bg-[#B31D1D] text-white rounded-xl shadow-md hover:bg-[#93000C] active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
-            <span className="material-symbols-outlined">send</span>
-          </button>
-        </div>
-        <p className="text-center text-[10px] text-slate-400 font-medium tracking-wider">
-          THÔNG TIN AI CUNG CẤP CÓ THỂ CẦN ĐƯỢC XÁC MINH VỚI TRƯỞNG TỘC
-        </p>
-      </div>
-    </div>
-  );
+/** Insert or replace `row` by id (never duplicates). */
+function upsertRow(list: SessionMeta[], row: SessionMeta): SessionMeta[] {
+  return [row, ...list.filter((x) => x.id !== row.id)];
 }
 
-// ─────────────────────────────────────────────────────────────
-// Props
-// ─────────────────────────────────────────────────────────────
+/**
+ * /api/chat persists the turn in `after()` (up to ~5s per call), so a refresh right after the
+ * stream can miss it. Settle refreshes re-check; only the last one may drop the optimistic row.
+ */
+const SETTLE_REFRESH_MS = [1500, 7000] as const;
 
-interface ServerSessionMeta {
-  id: string;
-  title: string | null;
-  created_at: string;
-  updated_at: string;
+const DEFAULT_TITLE = "Trợ lý AI Tộc Phạm Phú";
+const DESKTOP_QUERY = "(min-width: 768px)";
+const NARROW_QUERY = "(max-width: 639px)";
+
+function subscribeNarrow(onChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  const mql = window.matchMedia(NARROW_QUERY);
+  mql.addEventListener?.("change", onChange);
+  return () => mql.removeEventListener?.("change", onChange);
+}
+const getNarrow = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(NARROW_QUERY).matches;
+
+/** Composer placeholder; phone widths get a short one so it never cuts mid-word. */
+function placeholderFor(empty: boolean, mode: AnswerMode, narrow: boolean): string {
+  if (!empty) return "Hỏi tiếp...";
+  if (mode === "lunar") return narrow ? "Hỏi về ngày âm lịch, ngày giỗ…" : "Hỏi về ngày âm lịch, ngày giỗ hay lễ của dòng họ…";
+  return narrow ? "Hỏi về thành viên, dòng họ…" : "Hỏi về bất kỳ thành viên, sự kiện hoặc lịch sử tộc Phạm Phú...";
 }
 
 interface Props {
-  isAuthenticated: boolean;
-  serverSessions: ServerSessionMeta[];
+  serverSessions: ServerSessionRow[];
+  firstName: string | null;
 }
 
-// ─────────────────────────────────────────────────────────────
-// Main Component
-// ─────────────────────────────────────────────────────────────
+export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
+  const [serverList, setServerList] = useState<SessionMeta[]>(() => serverSessions.map(toSessionMeta));
+  const [localList, setLocalList] = useState<SessionMeta[]>([]);
+  const [listLoading, setListLoading] = useState(false);
+  const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [activeId, setActiveId] = useState<string | undefined>();
+  const [activeSource, setActiveSource] = useState<SessionSource>("server");
+  const [draftTitle, setDraftTitle] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ThreadMessage[]>([]);
+  const [mode, setMode] = useState<AnswerMode>("genealogy");
+  const [thinking, setThinking] = useState(false);
+  const [steps, setSteps] = useState<ProgressStep[]>([]);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-export default function AiAdvisorClient({ isAuthenticated, serverSessions }: Props) {
-  // Merged session list: server sessions first (most recent), then local sessions
-  const [sessions, setSessions] = useState<SessionMeta[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined);
-  const [activeSessionSource, setActiveSessionSource] = useState<SessionSource>("local");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isThinking, setIsThinking] = useState(false);
-  const [agentSteps, setAgentSteps] = useState<string[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  /** Incremented per send and per conversation switch; a turn whose id is no longer current is stale. */
+  const turnRef = useRef(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<ComposerHandle>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const listRequest = useRef(0);
+  /** Optimistic rows for server sessions whose last turn may not be saved yet (id → row). */
+  const pendingRows = useRef(new Map<string, SessionMeta>());
+  const settleTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  /** Optimistic rows the user deleted before the server listed them; re-DELETEd when they appear. */
+  const deletedPending = useRef(new Set<string>());
+  const listParams = useRef({ query: "", archived: false });
 
-  // On mount: merge server sessions (from server) + localStorage sessions
+  const narrow = useSyncExternalStore(subscribeNarrow, getNarrow, () => false);
+  const revealing = messages.some((m) => m.revealing);
+  const busy = thinking || revealing;
+  // Capability is sticky: once any list response proves the backend supports pin/archive, an empty
+  // or filtered list (last session archived, search with no hits) must not hide the archive view.
+  const [canArchive, setCanArchive] = useState(() => serverSessions.some((s) => typeof s.pinned === "boolean"));
+
+  // Device-only sessions are read once on mount (localStorage is client-only).
+  // Read after hydration (a lazy initial state would mismatch the server render).
   useEffect(() => {
-    void (async () => {
-    await Promise.resolve();
-    const localSessions = loadLocalSessionIndex();
-    const serverMetas: SessionMeta[] = serverSessions.map((s) => ({
-      id: s.id,
-      title: s.title ?? "Phiên chat",
-      updatedAt: s.updated_at,
-      source: "server" as const,
-    }));
-    // Show server sessions first, then local sessions (avoid duplicates)
-    const localIds = new Set(localSessions.map((s) => s.id));
-    const serverIds = new Set(serverMetas.map((s) => s.id));
-    const uniqueLocal = localSessions.filter((s) => !serverIds.has(s.id));
-    const uniqueServer = serverMetas.filter((s) => !localIds.has(s.id));
-    setSessions([...uniqueServer, ...uniqueLocal]);
-    })();
-  }, [serverSessions]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isThinking]);
-
-  // ── Session management ──────────────────────────────────────
-
-  const handleNewSession = useCallback(() => {
-    setActiveSessionId(undefined);
-    setActiveSessionSource(isAuthenticated ? "server" : "local");
-    setMessages([]);
-    setAgentSteps([]);
-  }, [isAuthenticated]);
-
-  const handleSelectSession = useCallback(async (session: SessionMeta) => {
-    setActiveSessionId(session.id);
-    setActiveSessionSource(session.source);
-    setAgentSteps([]);
-
-    if (session.source === "local") {
-      setMessages(loadLocalMessages(session.id));
-    } else {
-      // Fetch from server API
-      try {
-        const res = await fetch(`/api/chat/sessions/${session.id}`);
-        if (res.ok) {
-          const { session: data } = await res.json() as { session: { messages: ChatMessage[] } };
-          setMessages(data.messages ?? []);
-        }
-      } catch (err) {
-        console.error({ err }, "Failed to load server session");
-      }
-    }
-  }, []);
-
-  const handleDeleteSession = useCallback(async (session: SessionMeta, e: React.MouseEvent) => {
-    e.stopPropagation();
-
-    if (session.source === "local") {
-      deleteLocalSession(session.id);
-    } else {
-      try {
-        await fetch(`/api/chat/sessions/${session.id}`, { method: "DELETE" });
-      } catch (err) {
-        console.error({ err }, "Failed to delete server session");
-      }
-    }
-
-    setSessions((prev) => {
-      const updated = prev.filter((s) => s.id !== session.id);
-      saveLocalSessionIndex(updated);
-      return updated;
+    let cancelled = false;
+    queueMicrotask(() => {
+      const local = loadLocalSessionIndex();
+      if (!cancelled && local.length) setLocalList(local);
     });
-
-    if (activeSessionId === session.id) {
-      setActiveSessionId(undefined);
-      setMessages([]);
-    }
-  }, [activeSessionId]);
-
-  /** FAQ chips: inject pre-written answer directly, no API call. */
-  const handleFaq = useCallback((chip: FaqChip) => {
-    const now = new Date().toISOString();
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content: chip.question, timestamp: now },
-      { role: "assistant", content: chip.answer, timestamp: now },
-    ]);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // ── Send message ─────────────────────────────────────────────
+  // ── Session list ────────────────────────────────────────────
 
-  const handleSend = useCallback(async (userMessage: string) => {
-    if (!userMessage.trim() || isThinking) return;
-
-    // Determine session source for this interaction:
-    // - No active session + authenticated → new server session
-    // - No active session + anonymous → new local session  
-    // - Active session → keep its original source (local stays local even if user logged in)
-    const sessionSource: SessionSource = activeSessionId
-      ? activeSessionSource
-      : isAuthenticated ? "server" : "local";
-
-    const historySnapshot = messages.map((m) => ({ role: m.role, content: m.content }));
-
-    const newUserMsg: ChatMessage = {
-      role: "user",
-      content: userMessage,
-      timestamp: new Date().toISOString(),
-    };
-    const updatedWithUser = [...messages, newUserMsg];
-    setMessages(updatedWithUser);
-    setIsThinking(true);
-    setAgentSteps([]);
-
-    // Create session ID if starting fresh
-    const currentSessionId = activeSessionId ?? crypto.randomUUID();
-    if (!activeSessionId) {
-      setActiveSessionId(currentSessionId);
-      setActiveSessionSource(sessionSource);
-    }
-
-    let accumulatedText = "";
-
+  const refreshSessions = useCallback(async (q: string, archived: boolean, dropPendingId?: string) => {
+    const id = ++listRequest.current;
+    setListLoading(true);
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: userMessage,
-          session_id: currentSessionId,
-          messages: historySnapshot,
-          session_source: sessionSource,
-        }),
-      });
-
-      if (response.status === 401) {
-        // Session expired: the assistant is members-only.
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim().slice(0, 100));
+      if (archived) params.set("archived", "true");
+      const qs = params.toString();
+      const res = await fetch(`/api/chat/sessions${qs ? `?${qs}` : ""}`);
+      if (res.status === 401) {
         window.location.href = "/login?next=/ai-advisor";
         return;
       }
-      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { sessions } = (await res.json()) as { sessions?: ServerSessionRow[] };
+      const rows = sessions ?? [];
+      if (rows.some((r) => typeof r.pinned === "boolean")) setCanArchive(true);
+      const fetched = rows.map(toSessionMeta).filter((r) => {
+        if (!deletedPending.current.has(r.id)) return true;
+        // Saved late by after(), although the user already deleted it: delete it again.
+        deletedPending.current.delete(r.id);
+        void fetch(`/api/chat/sessions/${encodeURIComponent(r.id)}`, { method: "DELETE" }).catch(() => undefined);
+        return false;
+      });
+      for (const r of rows) pendingRows.current.delete(r.id);
+      // Last settle refresh still without the row: the save never happened, drop it.
+      if (dropPendingId) pendingRows.current.delete(dropPendingId);
+      if (id === listRequest.current) {
+        const needle = normalizeForSearch(q);
+        const keep = archived
+          ? []
+          : [...pendingRows.current.values()].filter((r) => !needle || normalizeForSearch(r.title).includes(needle));
+        setServerList([...keep, ...fetched]);
+      }
+    } catch (err) {
+      console.error({ err }, "Failed to refresh chat sessions");
+    } finally {
+      if (id === listRequest.current) setListLoading(false);
+    }
+  }, []);
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
+  useEffect(() => {
+    listParams.current = { query, archived: showArchived };
+  }, [query, showArchived]);
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
+  useEffect(() => {
+    const timers = settleTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-          let chunk: StreamChunk;
-          try { chunk = JSON.parse(trimmed); } catch { continue; }
+  // H1 on reload: with every session archived the SSR list is empty and proves nothing. Ask the
+  // archived list once; any capable row there brings back "Đã lưu trữ".
+  const initialEmpty = useRef(serverSessions.length === 0 && !canArchive);
+  useEffect(() => {
+    if (!initialEmpty.current) return;
+    initialEmpty.current = false;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/chat/sessions?archived=true");
+        if (!res.ok) return;
+        const { sessions } = (await res.json()) as { sessions?: ServerSessionRow[] };
+        if (!cancelled && (sessions ?? []).some((r) => typeof r.pinned === "boolean")) setCanArchive(true);
+      } catch {
+        // Old backend or offline: the archive view simply stays hidden.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-          if (chunk.type === "agent_step") {
-            setAgentSteps((prev) => [...prev, chunk.step]);
-          } else if (chunk.type === "text") {
-            accumulatedText += chunk.delta;
-          } else if (chunk.type === "error") {
-            accumulatedText = `⚠️ ${chunk.message}`;
-          }
+  // Debounced server-side search (`?q=`) and archived view.
+  const firstListRun = useRef(true);
+  useEffect(() => {
+    if (firstListRun.current) {
+      firstListRun.current = false;
+      return;
+    }
+    const t = setTimeout(() => void refreshSessions(query, showArchived), query ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [query, showArchived, refreshSessions]);
+
+  const visibleSessions = useMemo(() => {
+    const needle = normalizeForSearch(query);
+    const match = (s: SessionMeta) => !needle || normalizeForSearch(s.title).includes(needle);
+    // Old backends ignore `q`, so filter server rows client-side only when they lack capabilities.
+    const server = canArchive ? serverList : serverList.filter(match);
+    const local = showArchived ? [] : localList.filter(match);
+    return [...server, ...local].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  }, [serverList, localList, query, showArchived, canArchive]);
+
+  const activeSession = useMemo(
+    () => [...serverList, ...localList].find((s) => s.id === activeId),
+    [serverList, localList, activeId],
+  );
+
+  // ── Layout: Ctrl/Cmd K, drawer focus trap, autoscroll ───────
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (window.matchMedia(DESKTOP_QUERY).matches) {
+          setSidebarCollapsed(false);
+        } else {
+          setDrawerOpen(true);
+        }
+        requestAnimationFrame(() => {
+          // The drawer copy of the search box is the one on screen below 768px.
+          const inputs = document.querySelectorAll<HTMLInputElement>('input[aria-label="Tìm cuộc trò chuyện"]');
+          const visible = [...inputs].find((el) => el.offsetParent !== null) ?? searchRef.current;
+          visible?.focus();
+          visible?.select();
+        });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const el = drawerRef.current;
+    const previous = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      [
+        ...(el?.querySelectorAll<HTMLElement>(
+          "button, input, textarea, select, a[href], [tabindex]:not([tabindex='-1'])",
+        ) ?? []),
+      ].filter((n) => !n.hasAttribute("disabled") && n.getClientRects().length > 0);
+    focusables()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawerOpen(false);
+      } else if (e.key === "Tab") {
+        const items = focusables();
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
         }
       }
+    };
+    document.addEventListener("keydown", onKey);
+    const mql = window.matchMedia(DESKTOP_QUERY);
+    const onChange = () => mql.matches && setDrawerOpen(false);
+    mql.addEventListener("change", onChange);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      mql.removeEventListener("change", onChange);
+      document.body.style.overflow = prevOverflow;
+      previous?.focus?.();
+    };
+  }, [drawerOpen]);
 
-      if (accumulatedText) {
-        const aiMsg: ChatMessage = {
-          role: "assistant",
-          content: accumulatedText,
-          timestamp: new Date().toISOString(),
+  const lastKey = messages[messages.length - 1]?.key;
+  useEffect(() => {
+    const el = scrollRef.current;
+    el?.scrollTo?.({ top: el.scrollHeight, behavior: "smooth" });
+  }, [lastKey, thinking, steps.length, revealing]);
+
+  // ── Conversation ─────────────────────────────────────────────
+
+  /**
+   * Stop before any text arrived aborts the request (the turn is marked "Đã dừng", nothing is
+   * persisted). Stop during the reveal finishes it at once: the server already saved the full turn,
+   * so the full answer and its card are shown.
+   */
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setMessages((prev) => (prev.some((m) => m.revealing) ? prev.map((m) => (m.revealing ? { ...m, revealing: false } : m)) : prev));
+  }, []);
+
+  const onRevealDone = useCallback((key: string) => {
+    setMessages((prev) => prev.map((m) => (m.key === key ? { ...m, revealing: false } : m)));
+  }, []);
+
+  const resetConversation = useCallback(() => {
+    turnRef.current += 1; // any in-flight turn is now stale and must not touch the new thread
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setThinking(false);
+    setSteps([]);
+    setPicks({});
+    setDraftTitle(null);
+  }, []);
+
+  const handleNew = useCallback(() => {
+    resetConversation();
+    setActiveId(undefined);
+    setActiveSource("server");
+    setMessages([]);
+    setDrawerOpen(false);
+    requestAnimationFrame(() => composerRef.current?.focus());
+  }, [resetConversation]);
+
+  const handleSelect = useCallback(
+    async (s: SessionMeta) => {
+      resetConversation();
+      setActiveId(s.id);
+      setActiveSource(s.source);
+      setDrawerOpen(false);
+      if (s.source === "local") {
+        setMessages(toThread(loadLocalMessages(s.id)));
+        return;
+      }
+      setMessages([]);
+      // resetConversation() bumped turnRef: a later select/new/send makes this load stale.
+      const token = turnRef.current;
+      const stale = () => turnRef.current !== token;
+      try {
+        const res = await fetch(`/api/chat/sessions/${encodeURIComponent(s.id)}`);
+        if (stale()) return;
+        if (res.status === 401) {
+          window.location.href = "/login?next=/ai-advisor";
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const { session } = (await res.json()) as { session: { messages?: ChatMessage[] } };
+        if (stale()) return;
+        const thread = toThread(Array.isArray(session?.messages) ? session.messages : []);
+        setMessages(thread);
+        const lastMode = [...thread].reverse().find((m) => m.role === "user" && m.mode)?.mode;
+        if (lastMode) setMode(lastMode);
+      } catch (err) {
+        if (stale()) return;
+        console.error({ err }, "Failed to load server session");
+        setNotice("Không tải được cuộc trò chuyện. Vui lòng thử lại.");
+      }
+    },
+    [resetConversation],
+  );
+
+  const send = useCallback(
+    async (text: string, opts: { selectedPersonId?: string; regenerate?: boolean; mode?: AnswerMode } = {}) => {
+      const message = text.trim();
+      if (!message || busy) return;
+      const answerMode = opts.mode ?? mode;
+      const source: SessionSource = activeId ? activeSource : "server";
+      const sessionId = activeId ?? crypto.randomUUID();
+
+      // History sent upstream: everything before this turn (errors and stopped stubs excluded).
+      let base = messages;
+      if (opts.regenerate) {
+        const lastUser = base.map((m) => m.role).lastIndexOf("user");
+        base = lastUser >= 0 ? base.slice(0, lastUser + 1) : base;
+      }
+      const priorTurns = opts.regenerate ? base.slice(0, -1) : base;
+      const history = priorTurns
+        .filter((m) => !m.isError && !m.stopped)
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      const userMsg: ThreadMessage = {
+        key: nextKey(),
+        role: "user",
+        content: message,
+        timestamp: new Date().toISOString(),
+        mode: answerMode,
+      };
+      const withUser = opts.regenerate ? base : [...base, userMsg];
+      setMessages(withUser);
+      setThinking(true);
+      setSteps([]);
+      setNotice(null);
+      if (!activeId) {
+        setActiveId(sessionId);
+        setActiveSource(source);
+        setDraftTitle(message.slice(0, 60));
+      }
+
+      const turn = ++turnRef.current;
+      const stale = () => turnRef.current !== turn;
+      const controller = new AbortController();
+      abortRef.current = controller;
+      let text_ = "";
+      let structured: StructuredAnswerPayload | undefined;
+      let errorMessage: string | null = null;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            message,
+            session_id: sessionId,
+            session_source: source,
+            messages: history,
+            mode: answerMode,
+            ...(opts.selectedPersonId ? { selected_person_id: opts.selectedPersonId } : {}),
+            ...(opts.regenerate ? { regenerate: true } : {}),
+          }),
+        });
+        if (res.status === 401) {
+          window.location.href = "/login?next=/ai-advisor";
+          return;
+        }
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        const handle = (line: string) => {
+          const trimmed = line.trim();
+          if (!trimmed || stale()) return;
+          let chunk: StreamChunk;
+          try {
+            chunk = JSON.parse(trimmed) as StreamChunk;
+          } catch {
+            return;
+          }
+          if (chunk.type === "agent_step") {
+            setSteps((prev) => [...prev, { step: chunk.step, label: chunk.label || chunk.step }]);
+          } else if (chunk.type === "text") {
+            text_ += chunk.delta;
+          } else if (chunk.type === "structured") {
+            structured = chunk.payload;
+          } else if (chunk.type === "error") {
+            errorMessage = chunk.message;
+          }
         };
-        const finalMessages = [...updatedWithUser, aiMsg];
-        setMessages(finalMessages);
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          lines.forEach(handle);
+        }
+        handle(buffer + decoder.decode());
 
-        if (sessionSource === "local") {
-          // Persist messages to localStorage
-          saveLocalMessages(currentSessionId, finalMessages);
-          // Update session index
-          setSessions((prev) => {
-            const title = prev.find((s) => s.id === currentSessionId)?.title ?? userMessage.slice(0, 60);
-            const meta: SessionMeta = { id: currentSessionId, title, updatedAt: new Date().toISOString(), source: "local" };
-            const filtered = prev.filter((s) => s.id !== currentSessionId);
-            const next = [meta, ...filtered];
+        const now = new Date().toISOString();
+        const reply: ThreadMessage = text_
+          ? { key: nextKey(), role: "assistant", content: text_, timestamp: now, mode: answerMode, structured, revealing: true }
+          : {
+              key: nextKey(),
+              role: "assistant",
+              content: errorMessage ?? "Không nhận được câu trả lời. Vui lòng thử lại.",
+              timestamp: now,
+              isError: true,
+            };
+        if (stale()) return;
+        const final = [...withUser, reply];
+        setMessages(final);
+
+        if (source === "local") {
+          saveLocalMessages(sessionId, toStored(final));
+          setLocalList((prev) => {
+            const title = prev.find((s) => s.id === sessionId)?.title ?? message.slice(0, 60);
+            const next = [{ id: sessionId, title, updatedAt: now, source: "local" as const }, ...prev.filter((s) => s.id !== sessionId)];
             saveLocalSessionIndex(next);
             return next;
           });
         } else {
-          // server session — server already saved it. Refresh session list to reflect new title/order.
-          try {
-            const res = await fetch("/api/chat/sessions");
-            if (res.ok) {
-              const { sessions: updated } = await res.json() as { sessions: ServerSessionMeta[] };
-              setSessions((prev) => {
-                const localSessions = prev.filter((s) => s.source === "local");
-                const serverMetas: SessionMeta[] = (updated ?? []).map((s: ServerSessionMeta) => ({
-                  id: s.id,
-                  title: s.title ?? "Phiên chat",
-                  updatedAt: s.updated_at,
-                  source: "server" as const,
-                }));
-                return [...serverMetas, ...localSessions];
-              });
+          if (text_) {
+            // Show the session now; the server saves it after the response finishes.
+            const firstQuestion = final.find((m) => m.role === "user")?.content ?? message;
+            // Registered before the refresh below can resolve (not inside a deferred state updater).
+            const existing = serverList.find((s) => s.id === sessionId);
+            const row: SessionMeta = existing
+              ? { ...existing, updatedAt: now }
+              : {
+                  id: sessionId,
+                  title: firstQuestion.slice(0, 60),
+                  updatedAt: now,
+                  source: "server",
+                  // Only claim pin/archive support when the backend has proven it.
+                  ...(canArchive ? { pinned: false, archived: false } : {}),
+                };
+            pendingRows.current.set(sessionId, row);
+            if (!showArchived) {
+              setServerList((prev) => upsertRow(prev, { ...(prev.find((s) => s.id === sessionId) ?? row), updatedAt: now }));
             }
-          } catch (err) {
-            console.error({ err }, "Failed to refresh server sessions");
+            SETTLE_REFRESH_MS.forEach((delay, i) => {
+              const last = i === SETTLE_REFRESH_MS.length - 1;
+              const timer = setTimeout(() => {
+                settleTimers.current.delete(timer);
+                const { query: q, archived } = listParams.current;
+                void refreshSessions(q, archived, last ? sessionId : undefined);
+              }, delay);
+              settleTimers.current.add(timer);
+            });
           }
+          void refreshSessions(query, showArchived);
+        }
+      } catch (err) {
+        if (stale()) return; // user switched conversation: this turn's result belongs nowhere
+        if (controller.signal.aborted) {
+          // Stop before any text arrived: mark the turn, nothing is persisted (plan A7).
+          setMessages((prev) => [
+            ...prev,
+            { key: nextKey(), role: "assistant", content: "", timestamp: new Date().toISOString(), stopped: true },
+          ]);
+        } else {
+          console.error({ err }, "send failed");
+          setMessages((prev) => [
+            ...prev,
+            {
+              key: nextKey(),
+              role: "assistant",
+              content: "Có lỗi kết nối. Vui lòng thử lại.",
+              timestamp: new Date().toISOString(),
+              isError: true,
+            },
+          ]);
+        }
+      } finally {
+        if (abortRef.current === controller) abortRef.current = null;
+        if (!stale()) {
+          setThinking(false);
+          setSteps([]);
         }
       }
-    } catch (error) {
-      console.error({ error }, "handleSend failed");
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "⚠️ Có lỗi kết nối. Vui lòng thử lại.", timestamp: new Date().toISOString() },
-      ]);
-    } finally {
-      setIsThinking(false);
-      setAgentSteps([]);
-    }
-  }, [isThinking, activeSessionId, activeSessionSource, isAuthenticated, messages]);
+    },
+    [busy, mode, activeId, activeSource, messages, refreshSessions, query, showArchived, canArchive, serverList],
+  );
 
-  // ─────────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────────
+  const regenerate = useCallback(() => {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    if (lastUser) void send(lastUser.content, { regenerate: true, mode: lastUser.mode ?? mode });
+  }, [messages, send, mode]);
+
+  const pickCandidate = useCallback(
+    (messageKey: string, c: CandidatePerson) => {
+      setPicks((prev) => ({ ...prev, [messageKey]: c.person_id }));
+      void send(candidateFollowUp(c), {
+        selectedPersonId: profileHref(c.person_id) ? c.person_id : undefined,
+      });
+    },
+    [send],
+  );
+
+  /** Selected candidate per assistant message: a click in this view, or the follow-up that came next. */
+  const selectedFor = useCallback(
+    (index: number): string | null => {
+      const m = messages[index];
+      if (picks[m.key]) return picks[m.key];
+      const next = messages[index + 1];
+      const candidates = (m.structured as StructuredAnswerPayload | undefined)?.candidates;
+      if (!next || next.role !== "user" || !Array.isArray(candidates)) return null;
+      return candidates.find((c) => candidateFollowUp(c) === next.content)?.person_id ?? null;
+    },
+    [messages, picks],
+  );
+
+  // ── Session actions (optimistic, rolled back on failure) ─────
+
+  const patchSession = useCallback(
+    async (s: SessionMeta, patch: { title?: string; pinned?: boolean; archived?: boolean }, failMsg: string) => {
+      const pending = pendingRows.current.get(s.id);
+      if (pending) {
+        if (patch.archived) pendingRows.current.delete(s.id);
+        else pendingRows.current.set(s.id, { ...pending, ...patch });
+      }
+      setServerList((prev) => {
+        const next = prev.map((x) => (x.id === s.id ? { ...x, ...patch } : x));
+        // Archiving moves the row out of the current view.
+        return patch.archived === undefined ? next : next.filter((x) => x.id !== s.id);
+      });
+      try {
+        const res = await fetch(`/api/chat/sessions/${encodeURIComponent(s.id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (patch.pinned !== undefined) void refreshSessions(query, showArchived);
+      } catch (err) {
+        console.error({ err }, "PATCH chat session failed");
+        setServerList((prev) => restoreRow(prev, s));
+        setNotice(failMsg);
+      }
+    },
+    [refreshSessions, query, showArchived],
+  );
+
+  const togglePin = useCallback(
+    (s: SessionMeta) => {
+      if (supportsSessionActions(s)) void patchSession(s, { pinned: !s.pinned }, "Không ghim được cuộc trò chuyện.");
+    },
+    [patchSession],
+  );
+  const rename = useCallback(
+    (s: SessionMeta, title: string) => {
+      if (supportsSessionActions(s)) void patchSession(s, { title }, "Không đổi tên được cuộc trò chuyện.");
+    },
+    [patchSession],
+  );
+  const toggleArchive = useCallback(
+    (s: SessionMeta) => {
+      if (supportsSessionActions(s)) {
+        void patchSession(s, { archived: !s.archived }, "Không lưu trữ được cuộc trò chuyện.");
+      }
+    },
+    [patchSession],
+  );
+
+  const remove = useCallback(
+    async (s: SessionMeta) => {
+      if (s.id === activeId) handleNew();
+      if (s.source === "local") {
+        deleteLocalSession(s.id);
+        setLocalList((prev) => {
+          const next = prev.filter((x) => x.id !== s.id);
+          saveLocalSessionIndex(next);
+          return next;
+        });
+        return;
+      }
+      // Not listed by the server yet: after() may still save it, so delete it again when it shows up.
+      if (pendingRows.current.delete(s.id)) deletedPending.current.add(s.id);
+      setServerList((prev) => prev.filter((x) => x.id !== s.id));
+      try {
+        const res = await fetch(`/api/chat/sessions/${encodeURIComponent(s.id)}`, { method: "DELETE" });
+        if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+      } catch (err) {
+        console.error({ err }, "DELETE chat session failed");
+        setServerList((prev) => restoreRow(prev, s));
+        setNotice("Không xóa được cuộc trò chuyện.");
+      }
+    },
+    [activeId, handleNew],
+  );
+
+  const startRenameActive = useCallback(() => {
+    if (!activeSession || !supportsSessionActions(activeSession)) return;
+    if (!window.matchMedia(DESKTOP_QUERY).matches) setDrawerOpen(true);
+    else setSidebarCollapsed(false);
+    if (activeSession.archived !== showArchived) setShowArchived(!!activeSession.archived);
+    setRenamingId(activeSession.id);
+  }, [activeSession, showArchived]);
+
+  // ── Render ───────────────────────────────────────────────────
+
+  const sidebarProps = {
+    sessions: visibleSessions,
+    activeId,
+    query,
+    onQueryChange: setQuery,
+    searchRef,
+    showArchived,
+    onToggleArchived: () => setShowArchived((v) => !v),
+    canArchive,
+    loading: listLoading,
+    onSelect: handleSelect,
+    onNew: handleNew,
+    onTogglePin: togglePin,
+    onRename: rename,
+    onToggleArchive: toggleArchive,
+    onDelete: (s: SessionMeta) => void remove(s),
+    renamingId,
+    onRenamingChange: setRenamingId,
+  };
+
+  const lastAssistantIndex = messages.map((m) => m.role).lastIndexOf("assistant");
+  const empty = messages.length === 0 && !thinking;
+  const title = activeSession?.title ?? draftTitle ?? DEFAULT_TITLE;
+  const composer = (
+    <Composer
+      ref={composerRef}
+      mode={mode}
+      onModeChange={setMode}
+      onSend={(t) => void send(t)}
+      onStop={stop}
+      busy={busy}
+      placeholder={placeholderFor(empty, mode, narrow)}
+    />
+  );
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 bg-[#F7F3EA]">
-      {/* ── Sub-header bar ── */}
-      <div className="flex-shrink-0 border-b-2 border-[#E8B931]/20 bg-[#F7F3EA] shadow-sm mt-4">
-        <div className="max-w-[1200px] mx-auto px-4 h-14 flex items-center justify-between">
-          <div>
-            <h1 className="text-[#B31D1D] italic text-base font-bold leading-tight flex items-center gap-2"
-              style={{ fontFamily: "'Playfair Display', serif" }}>
-              Trợ lý AI Tộc Phạm Phú
-              <span className="text-[9px] font-bold uppercase tracking-widest bg-[#E8B931]/20 text-[#9a6800] border border-[#E8B931]/40 px-1.5 py-0.5 rounded-full leading-none not-italic">
-                Beta
-              </span>
-            </h1>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[0.6rem] font-bold text-emerald-600 uppercase tracking-widest">Đang hoạt động</span>
-            </div>
-          </div>
+    <div className="flex min-h-0 flex-1 bg-rice-paper">
+      {/* Desktop column */}
+      {!sidebarCollapsed && (
+        <aside className="hidden w-[280px] shrink-0 border-r border-altar-wood/10 bg-[#F1EBDF] md:block" aria-label="Thanh bên Trợ lý AI">
+          <AdvisorSidebar {...sidebarProps} variant="column" onCollapse={() => setSidebarCollapsed(true)} />
+        </aside>
+      )}
 
-          <div className="flex items-center gap-3">
-            <button onClick={handleNewSession}
-              className="flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-lg bg-[#B31D1D] text-white text-sm font-medium hover:bg-[#93000C] transition-all shadow-md"
-              aria-label="Phiên mới">
-              <span className="material-symbols-outlined text-[18px]">add</span>
-              <span className="hidden sm:inline">Phiên mới</span>
-            </button>
-            {sessions.length > 0 && (
-              <div className="relative group">
-                <button className="flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-lg border border-[#E8B931]/30 bg-white text-sm text-slate-600 hover:border-[#B31D1D] hover:text-[#B31D1D] transition-all shadow-sm" aria-label="Lịch sử">
-                  <span className="material-symbols-outlined text-[18px]">history</span>
-                  <span className="hidden sm:inline">
-                    {activeSessionId
-                      ? (sessions.find((s) => s.id === activeSessionId)?.title ?? "Phiên hiện tại")
-                      : "Lịch sử"}
-                  </span>
-                </button>
-                <div className="absolute right-0 top-full mt-1 w-72 bg-white rounded-xl shadow-xl border border-stone-200/60 py-2 z-50 hidden group-hover:block">
-                  {sessions.map((session) => (
-                    <div key={session.id} onClick={() => handleSelectSession(session)}
-                      className={`flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors ${session.id === activeSessionId
-                        ? "bg-[#F7F3EA] text-[#B31D1D] font-semibold"
-                        : "text-slate-600 hover:bg-[#F7F3EA]/50"}`}>
-                      <span className="material-symbols-outlined text-[16px] shrink-0">
-                        {session.source === "server" ? "cloud" : "smartphone"}
-                      </span>
-                      <span className="text-sm truncate flex-1">{session.title}</span>
-                      <button onClick={(e) => handleDeleteSession(session, e)}
-                        className="text-slate-300 hover:text-red-500 transition-colors shrink-0" title="Xoá phiên">
-                        <span className="material-symbols-outlined text-[14px]">delete</span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Lịch sử trò chuyện">
+          <button
+            type="button"
+            aria-label="Đóng"
+            tabIndex={-1}
+            className="absolute inset-0 bg-stone-900/40"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <div
+            ref={drawerRef}
+            className="absolute inset-y-0 left-0 w-[300px] max-w-[85vw] bg-[#F1EBDF] shadow-[8px_0_32px_rgba(28,25,23,0.18)]"
+          >
+            <AdvisorSidebar {...sidebarProps} variant="drawer" onCollapse={() => setDrawerOpen(false)} />
           </div>
         </div>
-      </div>
+      )}
 
-      {/* ── Beta notice ── */}
-      <div className="flex-shrink-0 bg-amber-50 border-b border-amber-200/60 px-4 py-2">
-        <p className="max-w-[1200px] mx-auto text-amber-700 text-sm text-center leading-relaxed">
-          ⚗️ <strong>Phiên bản thử nghiệm (Beta)</strong> — AI có thể mắc lỗi. Bạn có thể xác minh thông tin với quản trị viên.
-        </p>
-      </div>
+      <section className="flex min-w-0 flex-1 flex-col" aria-label="Trò chuyện">
+        <SessionHeader
+          title={title}
+          session={activeSession}
+          sidebarCollapsed={sidebarCollapsed}
+          onOpenSidebar={() => setSidebarCollapsed(false)}
+          onOpenDrawer={() => setDrawerOpen(true)}
+          onTogglePin={() => activeSession && togglePin(activeSession)}
+          onRename={startRenameActive}
+          onToggleArchive={() => activeSession && toggleArchive(activeSession)}
+          onDelete={() => activeSession && void remove(activeSession)}
+        />
 
-      {/* ── Chat Canvas ── */}
-      <div className="flex-1 overflow-y-auto p-6 md:p-8 relative">
-        <div className="max-w-4xl mx-auto flex flex-col gap-6 min-h-full">
-          <svg className="absolute bottom-0 right-0 opacity-5 w-[320px] pointer-events-none" fill="currentColor" viewBox="0 0 100 100">
-            <path d="M50 0C53 20 65 30 80 35C65 40 53 50 50 70C47 50 35 40 20 35C35 30 47 20 50 0Z" fill="#B31D1D" />
-            <path d="M50 30C52 40 60 45 70 47C60 50 52 55 50 65C48 55 40 50 30 47C40 45 48 40 50 30Z" fill="#E8B931" />
-          </svg>
+        {notice && (
+          <div
+            role="alert"
+            className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-[760px] items-center justify-between gap-3 rounded-xl border border-heritage-red/20 bg-heritage-red/[0.04] px-3.5 py-2 text-[13px] text-heritage-red"
+          >
+            {notice}
+            <button type="button" onClick={() => setNotice(null)} className="font-semibold hover:underline">
+              Đóng
+            </button>
+          </div>
+        )}
 
-          {messages.length === 0 && !isThinking && (
-            <div className="flex flex-col items-center justify-center flex-1 text-center py-20">
-              <div className="w-20 h-20 rounded-full bg-[#B31D1D]/10 flex items-center justify-center mb-6">
-                <span className="material-symbols-outlined text-[#B31D1D] text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>
-                  psychology
-                </span>
-              </div>
-              <h2 className="text-[#B31D1D] text-2xl font-bold mb-3 italic" style={{ fontFamily: "'Playfair Display', serif" }}>
-                Xin chào! Tôi là Trợ lý AI Tộc Phạm Phú
-              </h2>
-              <p className="text-slate-500 text-sm max-w-md leading-relaxed">
-                Tôi có thể giúp bạn tìm kiếm thông tin về thành viên, lịch sử và sự kiện trong dòng họ. Hãy đặt câu hỏi bất kỳ nhé
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+          {empty ? (
+            <div className="flex min-h-full flex-col justify-center">
+              <WelcomeState firstName={firstName} composer={composer} onSuggestion={(q) => void send(q)} />
+            </div>
+          ) : (
+            <div className="mx-auto flex w-full max-w-[792px] flex-col gap-7 px-4 pb-6 pt-5" aria-live="polite">
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <UserBubble key={m.key} content={m.content} />
+                ) : (
+                  <AssistantMessage
+                    key={m.key}
+                    message={m}
+                    isLast={i === lastAssistantIndex && i === messages.length - 1}
+                    busy={busy}
+                    selectedCandidateId={selectedFor(i)}
+                    onRevealDone={onRevealDone}
+                    onRegenerate={regenerate}
+                    onPickCandidate={(c) => pickCandidate(m.key, c)}
+                    onPickSuggestion={(s) => void send(s)}
+                  />
+                ),
+              )}
+              {thinking && <ThinkingState steps={steps} />}
+            </div>
+          )}
+        </div>
+
+        {!empty && (
+          <div className="shrink-0 px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-10">
+            <div className="mx-auto flex w-full max-w-[760px] flex-col items-center gap-2">
+              {composer}
+              <p className="text-center text-[11.5px] text-stone-400">
+                Trợ lý AI có thể mắc lỗi. Hãy xác minh thông tin quan trọng với Trưởng tộc.
               </p>
             </div>
-          )}
-
-          {messages.map((msg, i) =>
-            msg.role === "user"
-              ? <UserMessage key={i} content={msg.content} />
-              : <AiMessage key={i} content={msg.content} />
-          )}
-
-          {isThinking && <ThinkingState steps={agentSteps} />}
-          <div ref={messagesEndRef} />
-        </div>
-      </div>
-
-      {/* ── Input Footer ── */}
-      <ChatInput onSend={handleSend} onFaq={handleFaq} disabled={isThinking} />
+          </div>
+        )}
+      </section>
     </div>
   );
 }

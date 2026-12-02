@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "mode": "genealogy",
+  "type": "person",
+  "message": "**Phạm Phú Thần Chủ Mẫu** (1890–1962), đời thứ 9, Phái Nhất. Giỗ ngày 24 tháng 11 âm lịch.",
+  "data": {
+    "primary_person": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "full_name": "Phạm Phú Thần Chủ Mẫu",
+      "honorific": "Cụ",
+      "gender": "male",
+      "generation": 9,
+      "branch": "Phái Nhất",
+      "birth_year": 1890,
+      "death_year": 1962,
+      "birth_display": "1890",
+      "death_display": "1962",
+      "father_name": "Phạm Phú Kiểm Cha",
+      "mother_name": null,
+      "is_deceased": true,
+      "avatar_url": null,
+      "other_names": "tự là Văn Mẫu",
+      "than_chu": "Đệ cửu thế tổ khảo Phạm Phú Thần Chủ Mẫu phủ quân",
+      "mo_phan": "Mộ tại xứ Gò Mả",
+      "death_anniversary_lunar": {
+        "day": 24,
+        "month": 11,
+        "is_leap_month": false,
+        "source": "explicit_lunar",
+        "text": "ngày 24 tháng 11 âm lịch"
+      },
+      "descendant_count": 37
+    }
+  },
+  "suggestions": [
+    "Con cái của cụ là ai?",
+    "Ngày giỗ năm nay là ngày nào?"
+  ],
+  "provenance": [
+    {
+      "source_id": "giapha-db",
+      "source_type": "database",
+      "title": "Gia phả họ Phạm Phú",
+      "record_id": "11111111-1111-4111-8111-111111111111",
+      "verified": true
+    }
+  ],
+  "verification_status": "verified_record",
+  "reason_code": null,
+  "is_demo_data": false,
+  "meta": {
+    "intent": "PERSON_INFO",
+    "latency_ms": 12.5,
+    "engine": "deterministic"
+  }
+}

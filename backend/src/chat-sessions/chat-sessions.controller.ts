@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { AuthUser } from '../common/auth-user';
 import { Authz } from '../common/authz/matrix';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -12,9 +12,10 @@ import { ChatSessionsService } from './chat-sessions.service';
 export class ChatSessionsController {
   constructor(private readonly sessions: ChatSessionsService) {}
 
+  /** ?q= (title, accent-insensitive, ≤100) &archived=true|false (default false). Pinned first. */
   @Get()
-  list(@CurrentUser() user: AuthUser) {
-    return this.sessions.list(user.id);
+  list(@CurrentUser() user: AuthUser, @Query() query: unknown) {
+    return this.sessions.list(user.id, query);
   }
 
   /** Scoped grant for the Next chat route: {grant, expiresAt}. */
@@ -35,13 +36,19 @@ export class ChatSessionsController {
     return this.sessions.get(user.id, id);
   }
 
+  /** {title?, pinned?, archived?}: rename / pin / archive; does not bump updated_at. */
+  @Patch(':id')
+  patch(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: unknown) {
+    return this.sessions.patch(user.id, id, body);
+  }
+
   @Delete(':id')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.sessions.remove(user.id, id);
   }
 }
 
-/** Server-to-server upsert authorised only by `Bearer <chat grant>`. */
+/** Server-to-server upsert / append authorised only by `Bearer <chat grant>`. */
 @Public()
 @UseGuards(ChatGrantGuard)
 @Controller('internal/chat-sessions')
@@ -52,5 +59,12 @@ export class InternalChatSessionsController {
   @HttpCode(200)
   upsert(@Req() req: GrantRequest, @Body() body: unknown) {
     return this.sessions.internalUpsert(req.chatGrant!, body);
+  }
+
+  /** Per-turn write: {id?, title?, op: "append"|"replace_last", messages: [user, assistant]}. */
+  @Post('append')
+  @HttpCode(200)
+  append(@Req() req: GrantRequest, @Body() body: unknown) {
+    return this.sessions.internalAppend(req.chatGrant!, body);
   }
 }

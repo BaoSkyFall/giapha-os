@@ -139,6 +139,8 @@ export const AUTHZ_ROUTES: AuthzRoute[] = [
   // ---- chat sessions (3g; /internal/chat-sessions is grant-only, see chat-sessions.e2e-spec.ts)
   { key: 'chatSessions.own', method: 'GET', path: '/chat-sessions' },
   { key: 'chatSessions.own', method: 'GET', path: '/chat-sessions/:id' },
+  { key: 'chatSessions.own', method: 'GET', path: '/chat-sessions?q=pham&archived=true' },
+  { key: 'chatSessions.own', method: 'PATCH', path: '/chat-sessions/:id', body: {} },
   { key: 'chatSessions.own', method: 'DELETE', path: '/chat-sessions/:id' },
   { key: 'chatSessions.own', method: 'POST', path: '/chat-sessions', body: { messages: 'not-an-array' } },
   { key: 'chatSessions.own', method: 'POST', path: '/chat-sessions/grant', body: {} },

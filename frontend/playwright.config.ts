@@ -28,7 +28,26 @@ export default defineConfig({
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "chromium",
+      testIgnore: /ai-advisor-v2\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    // AI advisor v2 (plan 6.3): 1440 desktop + 390 mobile (sidebar becomes a drawer).
+    {
+      name: "desktop",
+      testMatch: /ai-advisor-v2\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      dependencies: ["setup"],
+    },
+    {
+      name: "mobile-390",
+      testMatch: /ai-advisor-v2\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
       dependencies: ["setup"],
     },
   ],

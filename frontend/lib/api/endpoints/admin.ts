@@ -24,8 +24,12 @@ export const chatSessionsEndpoints = {
   list: "/chat-sessions",
   grant: "/chat-sessions/grant",
   one: (id: string) => `/chat-sessions/${encodeURIComponent(id)}`,
+  /** PATCH {title?, pinned?, archived?}. */
+  patch: (id: string) => `/chat-sessions/${encodeURIComponent(id)}`,
   /** Server-to-server only (blocked at the Next rewrite); authorised by `Bearer <grant>`. */
   internal: "/internal/chat-sessions",
+  /** Server-to-server only; `{id?, title?, op: "append"|"replace_last", messages: [user, assistant]}`. */
+  append: "/internal/chat-sessions/append",
 } as const;
 
 export const healthEndpoints = {

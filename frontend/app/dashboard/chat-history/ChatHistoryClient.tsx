@@ -31,7 +31,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import ChatMarkdown from "./ChatMarkdown";
+import ChatMessageRenderer from "@/components/chat/ChatMessageRenderer";
+import StructuredAnswer from "@/components/chat/cards/StructuredAnswer";
 
 const PAGE_SIZE = 50;
 
@@ -635,8 +636,11 @@ export default function ChatHistoryClient({ initialMemberId, initialSessionId }:
                               AI
                             </span>
                             <div className="flex min-w-0 max-w-[85%] flex-col items-start sm:max-w-[75%]">
-                              <div className="w-full rounded-[14px] rounded-tl-[4px] border border-stone-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-stone-800">
-                                <ChatMarkdown content={msg.content} />
+                              <div className="flex w-full flex-col gap-3 rounded-[14px] rounded-tl-[4px] border border-stone-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-stone-800">
+                                {msg.content && <ChatMessageRenderer content={msg.content} />}
+                                {msg.structured !== undefined && (
+                                  <StructuredAnswer payload={msg.structured} content={msg.content} readOnly />
+                                )}
                               </div>
                               {msg.timestamp && (
                                 <span className="mt-1 text-[11px] text-stone-400">

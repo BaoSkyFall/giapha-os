@@ -3,6 +3,8 @@
 // messages carry timestamps relative to "today" in Asia/Ho_Chi_Minh. Stats are global, so they are
 // asserted as deltas against a baseline taken before seeding.
 import { randomUUID } from 'crypto';
+import { readFileSync } from 'fs';
+import * as path from 'path';
 import { bootDomainApp, dbEnabled, type DomainApp, send } from './domain-e2e.helper';
 import { trackedSessions } from './session-cleanup.helper';
 
@@ -251,6 +253,37 @@ type Stats = {
           { role: 'assistant', content: '123', timestamp: null },
           { role: 'assistant', content: '{"x":1}', timestamp: null },
         ]);
+      } finally {
+        await d.prisma.chat_sessions.delete({ where: { id } });
+      }
+    });
+
+    it('session detail passes a valid structured + mode through, omits an invalid one; question stats unchanged', async () => {
+      const fixture = (n: string) =>
+        JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'structured', `${n}.json`), 'utf8'));
+      const before = (await stats(30)).kpis.totalQuestions.value;
+      const id = randomUUID();
+      await d.prisma.chat_sessions.create({
+        data: {
+          id,
+          user_id: C,
+          title: 'Structured',
+          messages: [
+            { role: 'assistant', content: 'ok', mode: 'lunar', structured: fixture('lunar_conversion') },
+            { role: 'assistant', content: 'hỏng', mode: 'chat', structured: fixture('bad_version') },
+            { role: 'assistant', content: 'rác', structured: { schema_version: 1, type: 'person' } },
+          ],
+        },
+      });
+      try {
+        const r = await get(`/sessions/${id}`);
+        expect(r.status).toBe(200);
+        expect(r.body.messages).toEqual([
+          { role: 'assistant', content: 'ok', timestamp: null, mode: 'lunar', structured: fixture('lunar_conversion') },
+          { role: 'assistant', content: 'hỏng', timestamp: null },
+          { role: 'assistant', content: 'rác', timestamp: null },
+        ]);
+        expect((await stats(30)).kpis.totalQuestions.value).toBe(before);
       } finally {
         await d.prisma.chat_sessions.delete({ where: { id } });
       }
