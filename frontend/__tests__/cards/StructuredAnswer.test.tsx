@@ -218,3 +218,57 @@ describe("PersonCard mini family tree (PR #3 review)", () => {
     }
   });
 });
+
+describe("Answer family tree root (cha mẹ / anh chị em)", () => {
+  const chi = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", full_name: "Phạm Phú Chi", gender: "male", generation: 10 };
+  const boi = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", full_name: "Phạm Phú Bối", gender: "male", generation: 9 };
+  const em = { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", full_name: "Phạm Phú Em", gender: "male", generation: 10 };
+  const rel = (direction: string, p: { id: string; full_name: string; gender: string }) => ({ direction, targetPerson: p });
+  const payload = (type: string, intent: string, related: unknown[]) => ({
+    schema_version: 1,
+    mode: "genealogy",
+    type,
+    message: "x",
+    data: { primary_person: chi, related_persons: related },
+    meta: { intent },
+  });
+
+  function stubRelationships(byId: Record<string, unknown[]>) {
+    const fetchMock = vi.fn(async (url: string) => {
+      const id = /persons\/([^/]+)\/relationships/.exec(url)?.[1] ?? "";
+      return new Response(JSON.stringify({ relationships: byId[id] ?? [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("FATHER_OF: the tree starts at the father, the asked-about son is highlighted", async () => {
+    stubRelationships({ [boi.id]: [rel("child", chi), rel("child", em)] });
+    try {
+      render(<StructuredAnswer payload={payload("person", "FATHER_OF", [boi])} content="x" />);
+      const tree = screen.getByTestId("person-mini-tree");
+      expect(await within(tree).findByText("Phạm Phú Em")).toBeInTheDocument();
+      expect(within(tree).getByRole("link", { name: /Phạm Phú Bối/ })).toBeInTheDocument();
+      expect(tree.querySelector('[data-highlighted="true"]')).toHaveTextContent("Phạm Phú Chi");
+      expect(within(tree).getByRole("link", { name: /Xem cây gia phả/ })).toHaveAttribute(
+        "href",
+        `/dashboard/members?view=tree&rootId=${boi.id}`,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("SIBLINGS_OF: looks up the parent and shows all siblings under them", async () => {
+    stubRelationships({ [chi.id]: [rel("parent", boi)], [boi.id]: [rel("child", chi), rel("child", em)] });
+    try {
+      render(<StructuredAnswer payload={payload("person_list", "SIBLINGS_OF", [em])} content="x" />);
+      const tree = await screen.findByTestId("person-mini-tree");
+      expect(await within(tree).findByText("Phạm Phú Em")).toBeInTheDocument();
+      expect(within(tree).getByRole("link", { name: /Phạm Phú Bối/ })).toBeInTheDocument();
+      expect(tree.querySelector('[data-highlighted="true"]')).toHaveTextContent("Phạm Phú Chi");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
