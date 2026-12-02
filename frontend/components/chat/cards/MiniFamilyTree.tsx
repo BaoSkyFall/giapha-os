@@ -28,6 +28,8 @@ export interface MiniFamilyTreeChild {
 export interface MiniFamilyTreeProps {
   root: MiniFamilyTreeRoot;
   initialChildren?: MiniFamilyTreeChild[];
+  /** Child to emphasise: the asked-about person when the tree starts at their parent. */
+  highlightId?: string;
 }
 
 interface RawRelationshipItem {
@@ -80,6 +82,7 @@ function NodeAvatar({
 export default function MiniFamilyTree({
   root,
   initialChildren,
+  highlightId,
 }: MiniFamilyTreeProps) {
   const [children, setChildren] = useState<MiniFamilyTreeChild[]>(
     initialChildren ?? [],
@@ -275,10 +278,18 @@ export default function MiniFamilyTree({
                       </div>
                     </>
                   );
-                  const childClass =
-                    "inline-flex items-center gap-2 px-2.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#d6d3d1] hover:border-[#B31D1D] hover:bg-[#FAF8F3] transition-colors w-[168px]";
+                  const highlighted = child.id === highlightId;
+                  const childClass = `inline-flex items-center gap-2 px-2.5 py-2 rounded-lg transition-colors w-[168px] hover:border-[#B31D1D] hover:bg-[#FAF8F3] ${
+                    highlighted
+                      ? "border-2 border-[#B31D1D] bg-[#FDF2F2]"
+                      : "border border-[#d6d3d1] bg-[#FFFFFF]"
+                  }`;
                   return (
-                    <div key={child.id} className="flex flex-col items-center">
+                    <div
+                      key={child.id}
+                      className="flex flex-col items-center"
+                      data-highlighted={highlighted ? "true" : undefined}
+                    >
                       <div className="w-px h-3 bg-[#d6d3d1]" aria-hidden="true" />
                       {childHref ? (
                         <Link href={childHref} className={childClass}>

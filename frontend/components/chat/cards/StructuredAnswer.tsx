@@ -7,6 +7,7 @@ import ChatMessageRenderer from "@/components/chat/ChatMessageRenderer";
 import CandidatePicker from "./CandidatePicker";
 import LunarCard from "./LunarCard";
 import PersonCard from "./PersonCard";
+import AnswerFamilyTree, { treeRootFor } from "./AnswerFamilyTree";
 import RelationshipPath from "./RelationshipPath";
 import SourcesChips from "./SourcesChips";
 import SuggestionChips from "./SuggestionChips";
@@ -43,7 +44,12 @@ function Cards({
   const data = payload.data ?? {};
   switch (payload.type) {
     case "person":
-      return data.primary_person ? <PersonCard person={data.primary_person} /> : null;
+      return data.primary_person ? (
+        <PersonCard
+          person={data.primary_person}
+          tree={treeRootFor(payload.meta?.intent, data.primary_person, data.related_persons)}
+        />
+      ) : null;
     case "relationship":
       return data.relationship ? (
         <RelationshipPath
@@ -64,11 +70,13 @@ function Cards({
       ) : null;
     case "person_list": {
       const people = data.related_persons ?? [];
-      return people.length > 0 ? (
+      const tree = treeRootFor(payload.meta?.intent, data.primary_person, data.related_persons);
+      return people.length > 0 || tree ? (
         <div className="flex flex-col gap-2">
           {people.map((p) => (
             <PersonCard key={p.id} person={p} compact />
           ))}
+          {tree && <AnswerFamilyTree spec={tree} />}
         </div>
       ) : null;
     }
