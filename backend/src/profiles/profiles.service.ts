@@ -32,17 +32,30 @@ export const isMemberProfileComplete = (
   Number.isInteger(p.generation) &&
   (p.generation ?? 0) > 0;
 
+/**
+ * Member finished onboarding but chose to fill branch/generation later: name and birth year
+ * are set and the profile was submitted once (profile_completed_at), branch/generation empty.
+ */
+export const isMemberProfileDeferred = (
+  p: Pick<profiles, 'full_name' | 'birth_year' | 'profile_completed_at'> | null | undefined,
+): boolean =>
+  !!p &&
+  !!p.full_name?.trim() &&
+  Number.isInteger(p.birth_year) &&
+  (p.birth_year ?? 0) > 0 &&
+  p.profile_completed_at != null;
+
 /** `pc` claim: admins/editors never go through member onboarding. */
 export const profileCompleteClaim = (p: profiles): boolean =>
-  p.role !== 'member' || isMemberProfileComplete(p);
+  p.role !== 'member' || isMemberProfileComplete(p) || isMemberProfileDeferred(p);
 
 export interface CompleteProfileInput {
   full_name: string;
   birth_year: number;
   birth_month: number | null;
   birth_day: number | null;
-  branch: string;
-  generation: number;
+  branch: string | null;
+  generation: number | null;
   address: string | null;
 }
 

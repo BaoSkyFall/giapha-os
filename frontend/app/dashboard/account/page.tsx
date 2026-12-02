@@ -1,6 +1,8 @@
 "use client";
 
 import SixDigitPasswordInput from "@/components/SixDigitPasswordInput";
+import { useAuth } from "@/components/AuthProvider";
+import Link from "next/link";
 import { authedFetch } from "@/lib/api/client";
 import { useState } from "react";
 
@@ -14,6 +16,7 @@ type ChangePasswordResponse = {
 const PASSWORD_LENGTH = 6;
 
 export default function AccountPage() {
+  const { profile } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -71,17 +74,34 @@ export default function AccountPage() {
 
   return (
     <main className="flex-1 overflow-auto p-4 sm:p-6">
+      {profile?.role !== "admin" && (
+        <div className="mx-auto mb-4 flex max-w-xl items-center justify-between gap-4 rounded-2xl border border-heritage-gold/20 bg-white p-5 shadow-sm">
+          <div>
+            <h2 className="text-base font-bold text-altar-wood">
+              Hồ sơ cá nhân
+            </h2>
+            <p className="mt-1 text-sm text-altar-wood/70">
+              Cập nhật họ tên, ngày sinh, Nhánh và Đời thứ của bạn.
+            </p>
+          </div>
+          <Link href="/complete-profile" className="btn shrink-0">
+            Cập nhật hồ sơ
+          </Link>
+        </div>
+      )}
       <div className="mx-auto max-w-xl rounded-2xl border border-heritage-gold/20 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold text-altar-wood">Doi mat khau</h1>
         <p className="mt-2 text-sm text-altar-wood/70">
-          Mat khau phai gom dung 6 chu so. Ban can nhap mat khau hien tai de xac nhan.
+          Mat khau phai gom dung 6 chu so. Ban can nhap mat khau hien tai de xac
+          nhan.
         </p>
 
-        <form className="mt-6 space-y-4" onSubmit={(event) => void onSubmit(event)}>
+        <form
+          className="mt-6 space-y-4"
+          onSubmit={(event) => void onSubmit(event)}
+        >
           <div>
-            <label
-              className="mb-1 block text-sm font-semibold text-heritage-red"
-            >
+            <label className="mb-1 block text-sm font-semibold text-heritage-red">
               Mat khau hien tai
             </label>
             <div className="rounded-xl border border-heritage-gold/30 bg-rice-paper/40 p-3">
@@ -98,9 +118,7 @@ export default function AccountPage() {
           </div>
 
           <div>
-            <label
-              className="mb-1 block text-sm font-semibold text-heritage-red"
-            >
+            <label className="mb-1 block text-sm font-semibold text-heritage-red">
               Mat khau moi
             </label>
             <div className="rounded-xl border border-heritage-gold/30 bg-rice-paper/40 p-3">
@@ -116,9 +134,7 @@ export default function AccountPage() {
           </div>
 
           <div>
-            <label
-              className="mb-1 block text-sm font-semibold text-heritage-red"
-            >
+            <label className="mb-1 block text-sm font-semibold text-heritage-red">
               Xac nhan mat khau moi
             </label>
             <div className="rounded-xl border border-heritage-gold/30 bg-rice-paper/40 p-3">

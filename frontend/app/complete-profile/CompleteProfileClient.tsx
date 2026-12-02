@@ -63,6 +63,7 @@ export default function CompleteProfileClient({
     initialProfile.generation ?? "",
   );
   const [address, setAddress] = useState(initialProfile.address);
+  const [deferBranch, setDeferBranch] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -132,21 +133,30 @@ export default function CompleteProfileClient({
       }
     }
 
-    if (!branch.trim()) {
+    if (!deferBranch && !branch.trim()) {
       errors.branch = "Nhánh là bắt buộc.";
     }
 
     if (
-      typeof generation !== "number" ||
-      !Number.isInteger(generation) ||
-      generation < 1 ||
-      generation > 15
+      !deferBranch &&
+      (typeof generation !== "number" ||
+        !Number.isInteger(generation) ||
+        generation < 1 ||
+        generation > 15)
     ) {
       errors.generation = "Đời thứ phải trong khoảng 1-15.";
     }
 
     return errors;
-  }, [fullName, birthYear, birthMonth, birthDay, branch, generation]);
+  }, [
+    fullName,
+    birthYear,
+    birthMonth,
+    birthDay,
+    branch,
+    generation,
+    deferBranch,
+  ]);
 
   const hasValidationErrors = Object.keys(fieldErrors).length > 0;
   const disableSubmit = submitting || (hasSubmitted && hasValidationErrors);
@@ -178,8 +188,9 @@ export default function CompleteProfileClient({
           birthYear: birthYear === "" ? null : birthYear,
           birthMonth: birthMonth === "" ? null : birthMonth,
           birthDay: birthDay === "" ? null : birthDay,
-          branch,
-          generation: generation === "" ? null : generation,
+          branch: deferBranch ? null : branch,
+          generation: deferBranch || generation === "" ? null : generation,
+          deferBranch,
           address,
         }),
       });
@@ -187,9 +198,7 @@ export default function CompleteProfileClient({
       const data = (await response.json()) as CompleteProfileResponse;
       if (!response.ok || !data.ok) {
         const traceSuffix = data.traceId ? ` [mã trace: ${data.traceId}]` : "";
-        setError(
-          (data.error || "Không thể cập nhật thông tin.") + traceSuffix,
-        );
+        setError((data.error || "Không thể cập nhật thông tin.") + traceSuffix);
         return;
       }
 
@@ -276,7 +285,9 @@ export default function CompleteProfileClient({
                 max={31}
                 value={birthDay}
                 onChange={(event) =>
-                  setBirthDay(event.target.value ? Number(event.target.value) : "")
+                  setBirthDay(
+                    event.target.value ? Number(event.target.value) : "",
+                  )
                 }
                 aria-invalid={Boolean(hasSubmitted && fieldErrors.birthDay)}
                 className="block w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
@@ -285,7 +296,9 @@ export default function CompleteProfileClient({
             </div>
           </div>
           {hasSubmitted &&
-            (fieldErrors.birthYear || fieldErrors.birthMonth || fieldErrors.birthDay) && (
+            (fieldErrors.birthYear ||
+              fieldErrors.birthMonth ||
+              fieldErrors.birthDay) && (
               <p className="mt-1 text-xs font-medium text-rose-700">
                 {fieldErrors.birthYear ||
                   fieldErrors.birthMonth ||
@@ -303,10 +316,11 @@ export default function CompleteProfileClient({
               Nhánh <span className="text-red-500">*</span>
             </label>
             <select
-              value={branch}
+              value={deferBranch ? "" : branch}
+              disabled={deferBranch}
               onChange={(event) => setBranch(event.target.value)}
               aria-invalid={Boolean(hasSubmitted && fieldErrors.branch)}
-              className="block w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+              className="block w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-400"
             >
               <option value="">Chọn nhánh</option>
               {normalizedBranches.map((item) => (
@@ -327,14 +341,15 @@ export default function CompleteProfileClient({
               Đời thứ <span className="text-red-500">*</span>
             </label>
             <select
-              value={generation}
+              value={deferBranch ? "" : generation}
+              disabled={deferBranch}
               onChange={(event) =>
                 setGeneration(
                   event.target.value ? Number(event.target.value) : "",
                 )
               }
               aria-invalid={Boolean(hasSubmitted && fieldErrors.generation)}
-              className="block w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+              className="block w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-400"
             >
               <option value="">Chọn đời thứ</option>
               {normalizedGenerations.map((item) => (
@@ -349,6 +364,24 @@ export default function CompleteProfileClient({
               </p>
             )}
           </div>
+        </div>
+
+        <div>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              checked={deferBranch}
+              onChange={(event) => setDeferBranch(event.target.checked)}
+              className="h-4.5 w-4.5 cursor-pointer rounded border-stone-400 accent-heritage-red"
+            />
+            Tôi chưa rõ Nhánh/Đời thứ, sẽ bổ sung sau
+          </label>
+          {deferBranch && (
+            <p className="mt-1.5 pl-7 text-xs text-stone-500">
+              Bạn có thể bổ sung Nhánh/Đời thứ sau qua mục Tài khoản → Cập nhật
+              hồ sơ.
+            </p>
+          )}
         </div>
 
         <div>

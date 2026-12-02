@@ -624,9 +624,13 @@ export class AuthService {
     if (birthDay !== null && birthMonth !== null && birthDay > new Date(birthYear, birthMonth, 0).getDate()) {
       fail(400, 'Ngay sinh khong ton tai trong thang da chon.', ctx);
     }
-    if (!branch) fail(400, 'Nhanh la bat buoc.', ctx);
-    if (!isAllowedBranch(branch)) fail(400, 'Nhanh khong hop le.', ctx);
-    if (generation === null || !isAllowedGeneration(generation)) fail(400, 'Doi thu khong hop le (1-15).', ctx);
+    // "Tôi chưa rõ Nhánh/Đời thứ, sẽ bổ sung sau": branch/generation stay empty for now.
+    const deferBranch = body.deferBranch === true;
+    if (!deferBranch) {
+      if (!branch) fail(400, 'Nhanh la bat buoc.', ctx);
+      if (!isAllowedBranch(branch)) fail(400, 'Nhanh khong hop le.', ctx);
+      if (generation === null || !isAllowedGeneration(generation)) fail(400, 'Doi thu khong hop le (1-15).', ctx);
+    }
 
     const current = await this.profiles.findById(user.id);
     if (current?.role === 'admin') fail(403, 'Tai khoan quan tri khong dung luong onboarding OTP.', ctx);
@@ -637,8 +641,8 @@ export class AuthService {
       birth_year: birthYear,
       birth_month: birthMonth,
       birth_day: birthDay,
-      branch,
-      generation,
+      branch: deferBranch ? null : branch,
+      generation: deferBranch ? null : generation,
       address,
     };
     const profile = await this.profiles.complete(user.id, input);

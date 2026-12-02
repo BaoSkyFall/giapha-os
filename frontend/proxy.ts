@@ -178,7 +178,8 @@ export async function proxy(request: NextRequest) {
     if (claims.role !== "admin") {
       const missingProfileInfo = !claims.pc;
       if (missingProfileInfo && (isProtectedPath || isLoginPage)) return redirectTo("/complete-profile");
-      if (!missingProfileInfo && isCompleteProfilePage) return redirectTo("/dashboard");
+      // Members with a complete profile may still open /complete-profile to fill in
+      // branch/generation they chose to add later ("sẽ bổ sung sau").
     } else if (isCompleteProfilePage) {
       return redirectTo("/dashboard");
     }

@@ -258,6 +258,27 @@ const clearsCookies = (r: Res) =>
       const forbidden = await http().post('/v1/auth/profile/complete').set('Cookie', jar(admin)).send(payload);
       expect(forbidden.status).toBe(403);
     });
+
+    it('profile/complete with deferBranch skips branch/generation and still sets pc=true', async () => {
+      const login = await phoneLogin(phone, '333333');
+      const missing = await http()
+        .post('/v1/auth/profile/complete')
+        .set('Cookie', jar(login))
+        .send({ fullName: 'Bổ Sung Sau', birthYear: 1992 });
+      expect(missing.status).toBe(400);
+
+      const r = await http()
+        .post('/v1/auth/profile/complete')
+        .set('Cookie', jar(login))
+        .send({ fullName: 'Bổ Sung Sau', birthYear: 1992, branch: 'Phái Ba', generation: 5, deferBranch: true });
+      expect(r.status).toBe(200);
+      const at = cookieValue(r, 'gp_at') as string;
+      expect(JSON.parse(Buffer.from(at.split('.')[1], 'base64url').toString()).pc).toBe(true);
+      const row = await prisma.profiles.findFirst({ where: { full_name: 'Bổ Sung Sau' } });
+      expect(row?.branch).toBeNull();
+      expect(row?.generation).toBeNull();
+      expect(row?.profile_completed_at).not.toBeNull();
+    });
   });
 
   // ---------------------------------------------------------------- AC 11: rate limits
