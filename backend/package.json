@@ -23,6 +23,7 @@
     "db:smoke": "ts-node --transpile-only scripts/db/smoke.ts",
     "db:seed-test": "ts-node --transpile-only scripts/db/seed-test.ts",
     "db:seed-e2e": "ts-node --transpile-only scripts/db/seed-e2e-users.ts",
+    "db:seed-e2e-persons": "ts-node --transpile-only scripts/db/seed-e2e-persons.ts",
     "db:search-parity": "ts-node --transpile-only scripts/db/search-parity.ts",
     "media:migrate-avatars": "ts-node --transpile-only scripts/media/migrate-avatars.ts",
     "verify:callsites": "node scripts/verify/callsite-inventory.mjs",

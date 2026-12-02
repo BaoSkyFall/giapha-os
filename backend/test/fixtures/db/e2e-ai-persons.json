@@ -1,0 +1,105 @@
+{
+  "_comment": "Synthetic persons for the AI advisor v2 Playwright run (plan 6.3 / C6). Upserted ONLY into giapha_e2e by scripts/db/seed-e2e-persons.ts (called from db:seed-e2e). Ids are e2e00000-0000-4000-8001-*. death_lunar 'seed:today+3' is replaced at seed time by today's lunar date + 3 days (clamped to day 29 of the current lunar month). Names are chosen to be unique in the prod copy (giapha already has a real \"Phạm Phú Thử\" đời 5 and \"Phạm Phú Kiểm\" đời 8), so the ambiguous pair is \"Phạm Phú Trùng Danh\". \"Phạm Phú Còn Sống\" is living but carries death_day/month on purpose: a giỗ list that ignores is_deceased would show him.",
+  "persons": [
+    {
+      "id": "e2e00000-0000-4000-8001-000000000001",
+      "full_name": "Phạm Phú Trùng Danh",
+      "gender": "male",
+      "generation": 9,
+      "branch": "Phái Nhất",
+      "birth_year": 1901,
+      "death_year": 1970,
+      "is_deceased": true,
+      "note": "<p>Người thứ nhất tên Phạm Phú Trùng Danh (dữ liệu thử nghiệm e2e).</p>"
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000002",
+      "full_name": "Phạm Phú Trùng Danh",
+      "gender": "male",
+      "generation": 11,
+      "branch": "Phái Nhì",
+      "birth_year": 1958,
+      "is_deceased": false,
+      "note": "<p>Người thứ hai tên Phạm Phú Trùng Danh (dữ liệu thử nghiệm e2e).</p>"
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000003",
+      "full_name": "Phạm Phú Kiểm Cha",
+      "gender": "male",
+      "generation": 9,
+      "branch": "Phái Nhất",
+      "birth_year": 1920,
+      "death_year": 1990,
+      "is_deceased": true
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000004",
+      "full_name": "Phạm Phú Kiểm A",
+      "gender": "male",
+      "generation": 10,
+      "branch": "Phái Nhất",
+      "birth_year": 1945,
+      "birth_order": 1,
+      "is_deceased": false
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000005",
+      "full_name": "Phạm Phú Kiểm B",
+      "gender": "male",
+      "generation": 10,
+      "branch": "Phái Nhất",
+      "birth_year": 1950,
+      "birth_order": 2,
+      "is_deceased": false
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000006",
+      "full_name": "Phạm Phú Thần Chủ Mẫu",
+      "gender": "male",
+      "generation": 9,
+      "branch": "Phái Nhất",
+      "birth_year": 1890,
+      "death_year": 1962,
+      "death_day": 24,
+      "death_month": 11,
+      "death_date_text": "ngày 24 tháng 11 âm lịch",
+      "is_deceased": true,
+      "other_names": "tự là Văn Mẫu",
+      "note": "<p><strong>Thần chủ:</strong> Đệ cửu thế tổ khảo Phạm Phú Thần Chủ Mẫu phủ quân</p><p>Mộ tại xứ Gò Mả.</p><p>Giỗ ngày 24 tháng 11 âm lịch.</p>"
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000007",
+      "full_name": "Phạm Phú Giỗ Thử",
+      "gender": "male",
+      "generation": 10,
+      "branch": "Phái Nhì",
+      "birth_year": 1910,
+      "death_year": 1980,
+      "death_lunar": "seed:today+3",
+      "is_deceased": true
+    },
+    {
+      "id": "e2e00000-0000-4000-8001-000000000008",
+      "full_name": "Phạm Phú Còn Sống",
+      "gender": "male",
+      "generation": 12,
+      "branch": "Phái Nhì",
+      "birth_year": 1985,
+      "death_lunar": "seed:today+3",
+      "is_deceased": false,
+      "note": "<p><strong>Thần chủ:</strong> (không được hiển thị khi còn sống)</p><p>Hiện sống tại Đà Nẵng.</p>"
+    }
+  ],
+  "relationships": [
+    {
+      "type": "biological_child",
+      "person_a": "e2e00000-0000-4000-8001-000000000003",
+      "person_b": "e2e00000-0000-4000-8001-000000000004"
+    },
+    {
+      "type": "biological_child",
+      "person_a": "e2e00000-0000-4000-8001-000000000003",
+      "person_b": "e2e00000-0000-4000-8001-000000000005"
+    }
+  ]
+}
