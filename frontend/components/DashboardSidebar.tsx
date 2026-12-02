@@ -11,6 +11,7 @@ import {
   MessageSquareMore,
   MessagesSquare,
   Settings,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -46,6 +47,12 @@ const adminItems: NavItem[] = [
     href: "/dashboard/chat-stats",
     label: "Thống kê chat AI",
     icon: <ChartColumnBig className="size-5" />,
+  },
+  {
+    key: "login-history",
+    href: "/dashboard/login-history",
+    label: "Lịch sử đăng nhập",
+    icon: <ShieldCheck className="size-5" />,
   },
   {
     key: "additional-data-requests",

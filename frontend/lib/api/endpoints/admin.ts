@@ -39,3 +39,14 @@ export const adminChatHistoryEndpoints = {
   session: (id: string) => `/admin/chat-history/sessions/${encodeURIComponent(id)}`,
   stats: "/admin/chat-history/stats",
 } as const;
+
+export const adminLoginHistoryEndpoints = {
+  events: "/admin/login-history/events",
+  user: (userId: string) => `/admin/login-history/users/${encodeURIComponent(userId)}`,
+  revokeSession: (userId: string, familyId: string) =>
+    `/admin/login-history/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(familyId)}/revoke`,
+  revokeAll: (userId: string) =>
+    `/admin/login-history/users/${encodeURIComponent(userId)}/sessions/revoke-all`,
+  lock: (userId: string) => `/admin/login-history/users/${encodeURIComponent(userId)}/lock`,
+  unlock: (userId: string) => `/admin/login-history/users/${encodeURIComponent(userId)}/unlock`,
+} as const;

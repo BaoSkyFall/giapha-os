@@ -439,17 +439,22 @@ export default function AdminUserList({
                       <div className="flex justify-end items-center gap-2">
                         <button
                           type="button"
-                          disabled={loadingId === user.id}
+                          disabled={
+                            loadingId === user.id ||
+                            (user.role === "admin" && user.is_active)
+                          }
                           onClick={() =>
                             handleStatusChange(user.id, !user.is_active)
                           }
-                          className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors disabled:opacity-50 ${
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                             user.is_active
                               ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
                               : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                           }`}
                           title={
-                            user.is_active
+                            user.role === "admin" && user.is_active
+                              ? "Không thể khóa tài khoản admin. Hãy hạ quyền xuống trước khi khóa."
+                              : user.is_active
                               ? "Ban / Deactive tài khoản"
                               : "Kích hoạt lại tài khoản"
                           }
