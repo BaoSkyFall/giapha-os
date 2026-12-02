@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "mode": "genealogy",
+  "type": "future_card",
+  "message": "Nội dung từ một loại thẻ mới mà giao diện chưa hỗ trợ.",
+  "suggestions": [
+    "Hỏi lại câu khác"
+  ],
+  "provenance": [
+    {
+      "source_id": "giapha-db",
+      "source_type": "database",
+      "title": "Gia phả họ Phạm Phú",
+      "record_id": "11111111-1111-4111-8111-111111111111",
+      "verified": true
+    }
+  ],
+  "meta": {
+    "intent": "FUTURE",
+    "engine": "deterministic"
+  }
+}

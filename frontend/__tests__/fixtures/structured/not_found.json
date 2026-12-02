@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "mode": "genealogy",
+  "type": "not_found",
+  "message": "Không tìm thấy người tên **Phạm Phú Không Có** trong gia phả.",
+  "suggestions": [
+    "Thử tìm theo tên khác",
+    "Liệt kê các đời trong Phái Nhất"
+  ],
+  "verification_status": "missing",
+  "reason_code": "PERSON_NOT_FOUND",
+  "meta": {
+    "intent": "PERSON_INFO",
+    "latency_ms": 4,
+    "engine": "deterministic"
+  }
+}

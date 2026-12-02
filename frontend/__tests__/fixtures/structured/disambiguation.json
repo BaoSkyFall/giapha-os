@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "mode": "genealogy",
+  "type": "disambiguation",
+  "message": "Có 2 người tên **Phạm Phú Thử**. Bạn muốn hỏi về người nào?",
+  "candidates": [
+    {
+      "person_id": "44444444-4444-4444-8444-444444444444",
+      "display_name": "Phạm Phú Thử (đời 9, Phái Nhất)",
+      "generation": 9,
+      "branch": "Phái Nhất",
+      "birth_year": 1901,
+      "death_year": 1970,
+      "father_name": "Phạm Phú Tộc",
+      "is_deceased": true,
+      "avatar_url": null
+    },
+    {
+      "person_id": "55555555-5555-4555-8555-555555555555",
+      "display_name": "Phạm Phú Thử (đời 11, Phái Nhì)",
+      "generation": 11,
+      "branch": "Phái Nhì",
+      "birth_year": 1958,
+      "death_year": null,
+      "father_name": "Phạm Phú Hòa",
+      "is_deceased": false,
+      "avatar_url": null
+    }
+  ],
+  "suggestions": [
+    "Phạm Phú Thử đời 9",
+    "Phạm Phú Thử đời 11"
+  ],
+  "verification_status": "verified_record",
+  "meta": {
+    "intent": "PERSON_INFO",
+    "latency_ms": 9.1,
+    "engine": "deterministic"
+  }
+}
