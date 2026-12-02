@@ -17,6 +17,7 @@ import { DataRequestsModule } from './data-requests/data-requests.module';
 import { DataTransferModule } from './data-transfer/data-transfer.module';
 import { StatsModule } from './stats/stats.module';
 import { ChatHistoryModule } from './chat-history/chat-history.module';
+import { LoginHistoryModule } from './login-history/login-history.module';
 import { MediaModule } from './media/media.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { MediaModule } from './media/media.module';
     ChatSessionsModule,
     StatsModule,
     ChatHistoryModule,
+    LoginHistoryModule,
     MediaModule,
   ],
   controllers: [HealthController],

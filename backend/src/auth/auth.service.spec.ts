@@ -1,6 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import type { profiles } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import type { LoginAuditService } from '../login-audit/login-audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ProfilesService } from '../profiles/profiles.service';
 import type { PasswordWriteService } from '../users/password-write.service';
@@ -59,6 +60,7 @@ function build(user: { password_hash: string | null; email_confirmed_at: Date | 
       findByPhone: jest.fn().mockResolvedValue(prof),
       findById: jest.fn().mockResolvedValue(prof),
     } as unknown as ProfilesService,
+    { success: jest.fn(), failure: jest.fn() } as unknown as LoginAuditService,
   );
   const assertNoHashWrite = () => {
     expect(setPassword).not.toHaveBeenCalled();

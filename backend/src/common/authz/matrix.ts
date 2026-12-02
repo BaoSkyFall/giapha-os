@@ -48,6 +48,8 @@ export const AUTHZ = {
   'stats.read': SIGNED_IN,
   // admin AI chat history (every member's chat_sessions: read + hard delete) and chat stats
   'chatHistory.admin': ADMINS,
+  // admin login history: every login attempt + session revoke / lock actions
+  'loginHistory.admin': ADMINS,
 } as const satisfies Record<string, readonly Principal[]>;
 
 export type AuthzKey = keyof typeof AUTHZ;
@@ -65,7 +67,7 @@ export function Authz(key: AuthzKey): MethodDecorator & ClassDecorator {
 export interface AuthzRoute {
   key: AuthzKey;
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** path under /v1; `:id` is replaced by a random (non-existent) uuid in the e2e */
+  /** path under /v1; every `:param` is replaced by a random (non-existent) uuid in the e2e */
   path: string;
   /** body sent by the e2e: chosen so an allowed caller gets a 2xx/400/404 without side effects */
   body?: Record<string, unknown>;
@@ -148,4 +150,11 @@ export const AUTHZ_ROUTES: AuthzRoute[] = [
   { key: 'chatHistory.admin', method: 'GET', path: '/admin/chat-history/sessions/:id' },
   { key: 'chatHistory.admin', method: 'DELETE', path: '/admin/chat-history/sessions/:id' },
   { key: 'chatHistory.admin', method: 'GET', path: '/admin/chat-history/stats?days=7' },
+  // ---- admin login history (real param names: the coverage check compares them with Nest paths)
+  { key: 'loginHistory.admin', method: 'GET', path: '/admin/login-history/events?limit=1' },
+  { key: 'loginHistory.admin', method: 'GET', path: '/admin/login-history/users/:userId' },
+  { key: 'loginHistory.admin', method: 'POST', path: '/admin/login-history/users/:userId/sessions/:familyId/revoke' },
+  { key: 'loginHistory.admin', method: 'POST', path: '/admin/login-history/users/:userId/sessions/revoke-all' },
+  { key: 'loginHistory.admin', method: 'POST', path: '/admin/login-history/users/:userId/lock' },
+  { key: 'loginHistory.admin', method: 'POST', path: '/admin/login-history/users/:userId/unlock' },
 ];

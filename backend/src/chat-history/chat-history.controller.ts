@@ -1,15 +1,8 @@
 import { Controller, Delete, Get, HttpCode, Param, Query } from '@nestjs/common';
 import { Authz } from '../common/authz/matrix';
+import { intQuery } from '../common/http/query';
 import { badRequest, UuidParam } from '../persons/validation';
 import { ChatHistoryService, STATS_DAYS, type StatsDays } from './chat-history.service';
-
-/** Non-negative integer query param in [min, max]; absent → `fallback`, anything else → 400. */
-const intQuery = (raw: string | undefined, fallback: number, min: number, max: number, name: string): number => {
-  if (raw === undefined || raw === '') return fallback;
-  const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
-  if (!Number.isSafeInteger(n) || n < min || n > max) badRequest(`Tham số ${name} không hợp lệ.`);
-  return n;
-};
 
 /** Admin-only view over every member's AI chat sessions (owner routes stay in chat-sessions). */
 @Authz('chatHistory.admin')

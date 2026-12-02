@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { user_role_enum } from '@prisma/client';
 import { buildOtpAliasEmail, normalizeVietnamPhone } from '../auth/phone';
 import { TokenService } from '../auth/token.service';
+import { LoginAuditService } from '../login-audit/login-audit.service';
 import { badRequest, httpError, isPrismaError, notFound } from '../persons/validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { isAllowedBranch, isAllowedGeneration } from '../profiles/profiles.service';
@@ -50,6 +51,7 @@ export class UsersAdminService {
     private readonly users: UsersService,
     private readonly passwords: PasswordWriteService,
     private readonly tokens: TokenService,
+    private readonly audit: LoginAuditService,
   ) {}
 
   /** get_admin_users() merged with the profile columns the users page joins in. */
@@ -88,15 +90,34 @@ export class UsersAdminService {
     });
   }
 
-  async setActive(targetId: string, activeRaw: unknown): Promise<void> {
+  /**
+   * Lock/unlock for both PATCH /users/:id/active and /admin/login-history/users/:userId/lock|unlock.
+   * No self (400); locking another admin is refused (403, "demote first" — a speed bump, setRole is
+   * unguarded on purpose). The role check is the conditional update itself (no read-then-write race);
+   * the admin_lock/admin_unlock audit row is written in the same transaction.
+   */
+  async setActive(actorId: string, targetId: string, activeRaw: unknown): Promise<void> {
     if (typeof activeRaw !== 'boolean') badRequest('Trạng thái không hợp lệ.');
+    const active = activeRaw as boolean;
+    if (actorId === targetId) badRequest('Không thể tự khóa tài khoản của bạn.');
     await this.prisma.$transaction(async (tx) => {
       const r = await tx.profiles.updateMany({
-        where: { id: targetId },
-        data: { is_active: activeRaw as boolean, updated_at: new Date() },
+        where: { id: targetId, ...(active ? {} : { role: { not: 'admin' as const } }) },
+        data: { is_active: active, updated_at: new Date() },
       });
-      if (r.count === 0) notFound('User not found.');
+      if (r.count === 0) {
+        const exists = await tx.profiles.findUnique({ where: { id: targetId }, select: { role: true } });
+        if (!exists) notFound('User not found.');
+        httpError(403, 'Không thể khóa tài khoản quản trị viên khác. Hãy hạ vai trò trước.');
+      }
       await this.tokens.revokeAllForUser(targetId, 'admin_set_active', tx);
+      const target = await tx.profiles.findUnique({ where: { id: targetId }, select: { phone_number: true } });
+      await this.audit.adminAction(tx, {
+        type: active ? 'admin_unlock' : 'admin_lock',
+        targetId,
+        targetPhone: target?.phone_number ?? null,
+        actorId,
+      });
     });
   }
 

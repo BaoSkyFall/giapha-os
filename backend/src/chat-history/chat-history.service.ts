@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { phoneDigitVariants } from '../common/sql/member-search';
 import { notFound } from '../persons/validation';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -58,8 +59,7 @@ export class ChatHistoryService {
     ];
     const digits = term.replace(/\D/g, '');
     if (digits) {
-      const variants = digits.startsWith('0') ? [digits, `84${digits.slice(1)}`] : [digits];
-      for (const v of variants) {
+      for (const v of phoneDigitVariants(digits)) {
         conds.push(
           Prisma.sql`regexp_replace(COALESCE(p.phone_number, u.phone, ''), '[^0-9]', '', 'g') LIKE ${`%${v}%`}`,
         );

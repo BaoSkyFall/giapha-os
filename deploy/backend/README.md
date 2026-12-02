@@ -188,3 +188,27 @@ set -a; . /srv/giapha/backend/runtime/deploy.env; set +a   # only for nginx/cert
 - `.gitattributes` forces LF for `*.sh`, `deploy/**`, the workflow and Prisma migrations (Prisma
   checksums `migration.sql` byte for byte).
 - Do not commit runtime `.env`, htpasswd files, dumps, certificates or private keys.
+
+## Login history (`login_events`)
+
+- Migration `20261202000000_login_events` adds the `login_events` table only (additive). The
+  normal deploy applies it with `prisma migrate deploy`. Rolling back the api image with
+  `rollback-release.sh` is safe: the older api simply ignores the extra table.
+- Every login attempt (success and failure) and every admin session action (revoke one/all,
+  lock/unlock) writes a row. Failed attempts on phone numbers with no account are kept with the
+  entered phone number, and **admins can see those numbers** in `/dashboard/login-history`.
+- Login-attempt rows are buffered in memory and written by a single writer, so login never waits
+  on them. If the buffer overflows (500 events), the oldest are dropped and an `audit_dropped` row
+  records the count (log line `{"event":"login_audit.dropped",...}`). Admin action rows are written
+  in the same transaction as the action itself.
+- Retention is 90 days. An in-process timer purges older rows 60 s after boot and then every 24 h,
+  in batches of 5k under `pg_try_advisory_xact_lock`. Log line:
+  `{"event":"login_events.purge","deleted":N,"durationMs":M}`. Failures log
+  `login_events.purge_failed`.
+- `npm run db:schema-diff` against a pre-cutover dump now also shows `login_events` (expected).
+- Weekly spot check:
+
+  ```sql
+  SELECT event_type, count(*), min(created_at), max(created_at)
+  FROM public.login_events GROUP BY event_type ORDER BY 2 DESC;
+  ```

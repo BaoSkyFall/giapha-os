@@ -1,6 +1,8 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type profiles } from '@prisma/client';
 import type { AuthUser } from '../common/auth-user';
+import { LoginAuditService } from '../login-audit/login-audit.service';
+import type { LoginMethod } from '../login-audit/login-audit.types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   type CompleteProfileInput,
@@ -80,13 +82,24 @@ export class AuthService {
     private readonly gateway: OtpGatewayService,
     private readonly users: UsersService,
     private readonly profiles: ProfilesService,
+    private readonly loginAudit: LoginAuditService,
   ) {}
 
+  /** safeAudit: login audit only observes — a throwing audit call never changes control flow. */
+  private audit(fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      this.logger.warn(JSON.stringify({ event: 'login_audit.enqueue_failed', error: String(e) }));
+    }
+  }
+
   // ------------------------------------------------------------------ sessions
-  async createSession(profile: profiles, ctx: Ctx): Promise<SessionTokens> {
+  async createSession(profile: profiles, ctx: Ctx, method: LoginMethod): Promise<SessionTokens> {
     const refresh = await this.tokens.issueRefresh(profile.id, { userAgent: ctx.userAgent, ip: ctx.ip });
     // last_sign_in_at only — never password_hash (G-PW)
     await this.prisma.users.update({ where: { id: profile.id }, data: { last_sign_in_at: new Date() } });
+    this.audit(() => this.loginAudit.success(profile.id, method, refresh.familyId, profile.phone_number, ctx));
     return this.sessionFor(profile, refresh.familyId, refresh.token);
   }
 
@@ -128,6 +141,9 @@ export class AuthService {
     const ipLimiter = await this.rateLimit.consume(`phone_login_ip:${ctx.ip}:${phoneNumber}`, 20, 5 * 60);
     for (const l of [limiter, ipLimiter]) {
       if (!l.allowed) {
+        this.audit(() =>
+          this.loginAudit.failure({ method: 'password', reason: 'rate_limited', phone: phoneNumber, userId: null, ctx }),
+        );
         fail(429, 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.', ctx, {
           retryAfterSeconds: l.retryAfterSeconds,
         });
@@ -136,18 +152,35 @@ export class AuthService {
 
     const invalid = 'Số điện thoại hoặc mật khẩu không đúng.';
     const profile = await this.profiles.findByPhone(phoneNumber);
-    if (!profile?.id || !profile.is_active) fail(401, invalid, ctx);
+    if (!profile?.id || !profile.is_active) {
+      this.audit(() =>
+        this.loginAudit.failure({
+          method: 'password',
+          reason: profile?.id ? 'account_inactive' : 'account_not_found',
+          phone: phoneNumber,
+          userId: profile?.id ?? null,
+          ctx,
+        }),
+      );
+      fail(401, invalid, ctx);
+    }
 
     const user = await this.prisma.users.findUnique({
       where: { id: profile.id },
       select: { password_hash: true, email_confirmed_at: true },
     });
     if (!user) fail(500, 'Không thể tải thông tin đăng nhập.', ctx);
-    if (!(await this.passwords.verify(password, user.password_hash)) || !user.email_confirmed_at) {
+    // short-circuit preserved: one bcrypt call, email_confirmed_at read only after the PIN passes
+    const pinOk = await this.passwords.verify(password, user.password_hash);
+    if (!pinOk || !user.email_confirmed_at) {
+      const reason = !pinOk ? 'wrong_password' : 'email_unconfirmed';
+      this.audit(() =>
+        this.loginAudit.failure({ method: 'password', reason, phone: phoneNumber, userId: profile.id, ctx }),
+      );
       fail(401, invalid, ctx);
     }
 
-    const session = await this.createSession(profile, ctx);
+    const session = await this.createSession(profile, ctx, 'password');
     return { body: { ok: true, profile: { id: profile.id, role: profile.role }, traceId: ctx.traceId }, session };
   }
 
@@ -183,16 +216,31 @@ export class AuthService {
     const ipLimiter = await this.rateLimit.consume(`phone_register_ip:${ctx.ip}:${phoneNumber}`, 10, 10 * 60);
     for (const l of [limiter, ipLimiter]) {
       if (!l.allowed) {
+        this.audit(() =>
+          this.loginAudit.failure({ method: 'register', reason: 'rate_limited', phone: phoneNumber, userId: null, ctx }),
+        );
         fail(429, 'Ban da thu dang ky qua nhieu lan. Vui long thu lai sau.', ctx, {
           retryAfterSeconds: l.retryAfterSeconds,
         });
       }
     }
-    if (await this.profiles.findByPhone(phoneNumber)) fail(409, 'So dien thoai da ton tai.', ctx);
+    const existing = await this.profiles.findByPhone(phoneNumber);
+    if (existing) {
+      this.audit(() =>
+        this.loginAudit.failure({
+          method: 'register',
+          reason: 'account_exists',
+          phone: phoneNumber,
+          userId: existing.id ?? null,
+          ctx,
+        }),
+      );
+      fail(409, 'So dien thoai da ton tai.', ctx);
+    }
 
     const created = await this.registerPhoneUser(phoneNumber, password, ctx);
     const profile = (await this.profiles.findById(created.id)) as profiles;
-    const session = await this.createSession(profile, ctx);
+    const session = await this.createSession(profile, ctx, 'register');
     return { body: { ok: true, profile: { id: created.id, phoneNumber }, traceId: ctx.traceId }, session };
   }
 
@@ -315,8 +363,12 @@ export class AuthService {
 
     const limiter = await this.rateLimit.consume(`otp_verify:phone:${phoneNumber}`, 15, 10 * 60);
     const ipLimiter = await this.rateLimit.consume(`otp_verify:ip_phone:${ctx.ip}:${phoneNumber}`, 30, 10 * 60);
+    const method: LoginMethod = purpose === 'register' ? 'otp' : 'password_reset';
+    const otpFailure = (reason: 'rate_limited' | 'otp_not_found' | 'otp_expired' | 'otp_attempts_exceeded' | 'otp_invalid') =>
+      this.audit(() => this.loginAudit.failure({ method, reason, phone: phoneNumber, userId: null, ctx }));
     for (const l of [limiter, ipLimiter]) {
       if (!l.allowed) {
+        otpFailure('rate_limited');
         fail(429, 'Ban da thu xac minh OTP qua nhieu lan. Vui long thu lai sau.', ctx, {
           retryAfterSeconds: l.retryAfterSeconds,
         });
@@ -327,13 +379,17 @@ export class AuthService {
       where: { phone_number: phoneNumber, verified_at: null, invalidated_at: null },
       orderBy: { sent_at: 'desc' },
     });
-    if (!challenge) fail(400, 'Khong tim thay yeu cau OTP hop le. Vui long gui lai ma.', ctx);
+    if (!challenge) {
+      otpFailure('otp_not_found');
+      fail(400, 'Khong tim thay yeu cau OTP hop le. Vui long gui lai ma.', ctx);
+    }
 
     if (challenge.expires_at.getTime() < Date.now()) {
       await this.prisma.phone_otp_requests.update({
         where: { id: challenge.id },
         data: { invalidated_at: new Date(), failure_reason: 'expired' },
       });
+      otpFailure('otp_expired');
       fail(400, 'Ma OTP da het han. Vui long gui lai ma moi.', ctx);
     }
 
@@ -343,6 +399,7 @@ export class AuthService {
         where: { id: challenge.id },
         data: { invalidated_at: new Date(), failure_reason: 'attempt_limit_reached' },
       });
+      otpFailure('otp_attempts_exceeded');
       fail(429, 'Ban da nhap sai OTP qua so lan cho phep. Vui long gui lai ma.', ctx);
     }
     if (!challenge.provider_request_id) {
@@ -357,6 +414,7 @@ export class AuthService {
     }
     if (!verify.ok && verify.code === 'invalid_otp') {
       const consumed = await this.rateLimit.consumeOtpAttempt(challenge.id, maxAttempts);
+      otpFailure(consumed.locked ? 'otp_attempts_exceeded' : 'otp_invalid');
       fail(
         400,
         consumed.locked ? 'Ban da nhap sai OTP qua so lan cho phep. Vui long gui lai ma.' : 'Ma OTP khong dung.',
@@ -369,24 +427,42 @@ export class AuthService {
         where: { id: challenge.id },
         data: { invalidated_at: new Date(), failure_reason: 'provider_request_not_found' },
       });
+      otpFailure('otp_not_found');
       fail(400, 'Yeu cau OTP khong con hop le. Vui long gui lai ma moi.', ctx);
     }
     if (!verify.ok) fail(502, 'Khong the xac minh OTP. Vui long thu lai sau.', ctx);
 
     if (purpose === 'register') {
-      if (await this.profiles.findByPhone(phoneNumber)) fail(409, 'So dien thoai da ton tai.', ctx);
+      const taken = await this.profiles.findByPhone(phoneNumber);
+      if (taken) {
+        this.audit(() =>
+          this.loginAudit.failure({ method, reason: 'account_exists', phone: phoneNumber, userId: taken.id ?? null, ctx }),
+        );
+        fail(409, 'So dien thoai da ton tai.', ctx);
+      }
       const created = await this.registerPhoneUser(phoneNumber, password as string, ctx);
       await this.prisma.phone_otp_requests.update({
         where: { id: challenge.id },
         data: { verified_at: new Date(), failure_reason: null },
       });
       const profile = (await this.profiles.findById(created.id)) as profiles;
-      const session = await this.createSession(profile, ctx);
+      const session = await this.createSession(profile, ctx, 'otp');
       return { body: { ok: true, profile: { id: created.id, phoneNumber }, traceId: ctx.traceId }, session };
     }
 
     const existing = await this.profiles.findByPhone(phoneNumber);
-    if (!existing?.id || !existing.is_active) fail(404, 'Khong tim thay tai khoan voi so dien thoai nay.', ctx);
+    if (!existing?.id || !existing.is_active) {
+      this.audit(() =>
+        this.loginAudit.failure({
+          method,
+          reason: existing?.id ? 'account_inactive' : 'account_not_found',
+          phone: phoneNumber,
+          userId: existing?.id ?? null,
+          ctx,
+        }),
+      );
+      fail(404, 'Khong tim thay tai khoan voi so dien thoai nay.', ctx);
+    }
 
     const resetGrant = this.otp.createResetGrant();
     const resetGrantExpiresAt = new Date(Date.now() + RESET_GRANT_TTL_MS);
@@ -453,6 +529,9 @@ export class AuthService {
     const limiter = await this.rateLimit.consume(`password_reset:phone:${phoneNumber}`, 8, 10 * 60);
     const ipLimiter = await this.rateLimit.consume(`password_reset:ip_phone:${ctx.ip}:${phoneNumber}`, 16, 10 * 60);
     if (!limiter.allowed || !ipLimiter.allowed) {
+      this.audit(() =>
+        this.loginAudit.failure({ method: 'password_reset', reason: 'rate_limited', phone: phoneNumber, userId: null, ctx }),
+      );
       fail(429, 'Ban da thu dat lai mat khau qua nhieu lan. Vui long thu lai sau.', ctx, {
         retryAfterSeconds: limiter.retryAfterSeconds || ipLimiter.retryAfterSeconds || 60,
       });
@@ -460,6 +539,15 @@ export class AuthService {
 
     const profile = await this.profiles.findByPhone(phoneNumber);
     if (!profile?.id || !profile.is_active) {
+      this.audit(() =>
+        this.loginAudit.failure({
+          method: 'password_reset',
+          reason: profile?.id ? 'account_inactive' : 'account_not_found',
+          phone: phoneNumber,
+          userId: profile?.id ?? null,
+          ctx,
+        }),
+      );
       fail(404, 'Khong tim thay tai khoan dang hoat dong voi so dien thoai nay.', ctx);
     }
 
@@ -490,9 +578,20 @@ export class AuthService {
       });
       return true;
     });
-    if (!consumed) fail(401, 'Reset grant khong hop le hoac da het han.', ctx);
+    if (!consumed) {
+      this.audit(() =>
+        this.loginAudit.failure({
+          method: 'password_reset',
+          reason: 'reset_grant_invalid',
+          phone: phoneNumber,
+          userId: profile.id,
+          ctx,
+        }),
+      );
+      fail(401, 'Reset grant khong hop le hoac da het han.', ctx);
+    }
 
-    const session = await this.createSession(profile, ctx);
+    const session = await this.createSession(profile, ctx, 'password_reset');
     return { body: { ok: true, profile: { id: profile.id, phoneNumber }, traceId: ctx.traceId }, session };
   }
 

@@ -57,7 +57,7 @@ export async function bootDomainApp(): Promise<DomainApp> {
   const tokens = app.get(TokenService);
   const cookieFor = async (userId: string) => {
     const profile = await prisma.profiles.findUniqueOrThrow({ where: { id: userId } });
-    const s = await auth.createSession(profile, { traceId: 'e2e', ip: '127.0.0.1' });
+    const s = await auth.createSession(profile, { traceId: 'e2e', ip: '127.0.0.1' }, 'password');
     const sid = tokens.verifyAccess(s.accessToken)?.sid;
     if (sid) sids.add(sid);
     return `gp_at=${s.accessToken}`;

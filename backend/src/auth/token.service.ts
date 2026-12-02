@@ -164,9 +164,23 @@ export class TokenService {
     return result;
   }
 
-  async revokeFamily(familyId: string, reason: string, db: Db = this.prisma): Promise<number> {
+  /**
+   * `opts.userId` scopes the revoke to that user's family (admin revoke: a foreign family → 0);
+   * `opts.unexpiredOnly` ignores already-expired tokens (a dead family → 0).
+   */
+  async revokeFamily(
+    familyId: string,
+    reason: string,
+    db: Db = this.prisma,
+    opts: { userId?: string; unexpiredOnly?: boolean } = {},
+  ): Promise<number> {
     const r = await db.refresh_tokens.updateMany({
-      where: { family_id: familyId, revoked_at: null },
+      where: {
+        family_id: familyId,
+        revoked_at: null,
+        ...(opts.userId ? { user_id: opts.userId } : {}),
+        ...(opts.unexpiredOnly ? { expires_at: { gt: new Date() } } : {}),
+      },
       data: { revoked_at: new Date(), revoked_reason: reason },
     });
     return r.count;

@@ -259,6 +259,31 @@ model refresh_tokens {
   @@index([user_id], map: "idx_refresh_tokens_user_id")
 }
 
+model login_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  /// login_success | login_failed | admin_revoke_session | admin_revoke_all | admin_lock | admin_unlock | audit_dropped (CHECK in the migration)
+  event_type     String
+  user_id        String?  @db.Uuid
+  phone_number   String?
+  /// password | otp | register | password_reset (CHECK in the migration)
+  method         String?
+  failure_reason String?
+  ip             String?
+  user_agent     String?
+  family_id      String?  @db.Uuid
+  actor_id       String?  @db.Uuid
+  /// only on audit_dropped rows
+  dropped_count  Int?
+  user           users?   @relation("login_events_user", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  actor          users?   @relation("login_events_actor", fields: [actor_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "idx_login_events_created_at")
+  @@index([user_id, created_at(sort: Desc)], map: "idx_login_events_user_created")
+  @@index([ip], map: "idx_login_events_ip")
+  @@index([phone_number(ops: raw("gin_trgm_ops"))], type: Gin, map: "idx_login_events_phone_trgm")
+}
+
 model relationships {
   id                                      String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   type                                    relationship_type_enum
@@ -292,6 +317,8 @@ model users {
   custom_events      custom_events[]
   profiles           profiles?
   refresh_tokens     refresh_tokens[]
+  login_events_user  login_events[]   @relation("login_events_user")
+  login_events_actor login_events[]   @relation("login_events_actor")
 }
 
 enum additional_data_request_status_enum {

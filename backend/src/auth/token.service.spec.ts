@@ -53,3 +53,30 @@ describe('TokenService access tokens', () => {
     expect(TokenService.hashRefresh('abc')).not.toContain('abc');
   });
 });
+
+describe('TokenService.revokeFamily scope', () => {
+  const build = () => {
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const svc = new TokenService({ refresh_tokens: { updateMany } } as unknown as PrismaService, config);
+    return { svc, updateMany };
+  };
+
+  it('without opts the where is unchanged (family, unrevoked)', async () => {
+    const { svc, updateMany } = build();
+    await svc.revokeFamily('f1', 'logout');
+    expect(updateMany.mock.calls[0][0].where).toEqual({ family_id: 'f1', revoked_at: null });
+  });
+
+  it('{ userId } adds user_id; { unexpiredOnly } adds expires_at > now', async () => {
+    const { svc, updateMany } = build();
+    await svc.revokeFamily('f1', 'admin_revoke', undefined, { userId: 'u1' });
+    expect(updateMany.mock.calls[0][0].where).toEqual({ family_id: 'f1', revoked_at: null, user_id: 'u1' });
+    await svc.revokeFamily('f1', 'admin_revoke', undefined, { userId: 'u1', unexpiredOnly: true });
+    expect(updateMany.mock.calls[1][0].where).toEqual({
+      family_id: 'f1',
+      revoked_at: null,
+      user_id: 'u1',
+      expires_at: { gt: expect.any(Date) },
+    });
+  });
+});

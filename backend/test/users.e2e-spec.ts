@@ -14,6 +14,7 @@ const EMAIL_LIKE = 'member-8497777%@otp.giapha.local';
   let fixtureHashes: Map<string, string | null>;
 
   const cleanup = async () => {
+    await d.prisma.$executeRawUnsafe(`DELETE FROM public.login_events WHERE phone_number LIKE '${PHONE_LIKE}'`);
     await d.prisma.$executeRawUnsafe(`DELETE FROM public.users WHERE email LIKE '${EMAIL_LIKE}'`);
     await d.prisma.$executeRawUnsafe(`DELETE FROM public.users WHERE id IN
       (SELECT id FROM public.profiles WHERE phone_number LIKE '${PHONE_LIKE}')`);
@@ -164,6 +165,29 @@ const EMAIL_LIKE = 'member-8497777%@otp.giapha.local';
       expect((await send(d, 'GET', '/v1/auth/me', session)).status).toBe(401);
       expect((await send(d, 'PATCH', `/v1/users/${target}/active`, admin, { is_active: true })).status).toBe(200);
       expect((await send(d, 'PATCH', `/v1/users/${target}/active`, admin, { is_active: 'yes' })).status).toBe(400);
+      // admin login history: both toggles are audited with the acting admin
+      const rows = await d.prisma.login_events.findMany({
+        where: { user_id: target, event_type: { in: ['admin_lock', 'admin_unlock'] } },
+        orderBy: { created_at: 'asc' },
+      });
+      expect(rows.map((r) => [r.event_type, r.actor_id])).toEqual([
+        ['admin_lock', FX.admin],
+        ['admin_unlock', FX.admin],
+      ]);
+    });
+
+    it('PATCH active refuses self (400) and another admin (403, demote first)', async () => {
+      const self = await send(d, 'PATCH', `/v1/users/${FX.admin}/active`, admin, { is_active: false });
+      expect(self.status).toBe(400);
+      expect(self.body.error).toBe('Không thể tự khóa tài khoản của bạn.');
+      await d.prisma.profiles.update({ where: { id: target }, data: { role: 'admin' } });
+      try {
+        const other = await send(d, 'PATCH', `/v1/users/${target}/active`, admin, { is_active: false });
+        expect(other.status).toBe(403);
+        expect((await d.prisma.profiles.findUniqueOrThrow({ where: { id: target } })).is_active).toBe(true);
+      } finally {
+        await d.prisma.profiles.update({ where: { id: target }, data: { role: 'editor' } });
+      }
     });
 
     it('POST reset-password sets 000000 through PasswordWriteService and revokes', async () => {

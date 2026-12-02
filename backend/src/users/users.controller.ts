@@ -31,8 +31,8 @@ export class UsersController {
   }
 
   @Patch(':id/active')
-  async setActive(@Param('id', UuidParam) id: string, @Body() body: Raw) {
-    await this.admin.setActive(id, body?.is_active);
+  async setActive(@CurrentUser() user: AuthUser, @Param('id', UuidParam) id: string, @Body() body: Raw) {
+    await this.admin.setActive(user.id, id, body?.is_active);
     return { success: true };
   }
 
