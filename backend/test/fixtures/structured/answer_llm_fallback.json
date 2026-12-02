@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "mode": "genealogy",
+  "type": "answer",
+  "message": "Nhà thờ họ Phạm Phú được xây dựng lại vào năm 1995 theo ghi chép trong tộc phổ.",
+  "suggestions": [],
+  "provenance": [],
+  "meta": {
+    "intent": "UNKNOWN",
+    "latency_ms": 1840,
+    "engine": "llm"
+  }
+}

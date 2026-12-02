@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "mode": "genealogy",
+  "type": "relationship",
+  "message": "Phạm Phú Kiểm A và Phạm Phú Kiểm B là **anh em ruột** (cùng cha Phạm Phú Kiểm Cha).",
+  "data": {
+    "primary_person": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "full_name": "Phạm Phú Kiểm A",
+      "generation": 10,
+      "branch": "Phái Nhất",
+      "is_deceased": true
+    },
+    "secondary_person": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "full_name": "Phạm Phú Kiểm B",
+      "generation": 10,
+      "branch": "Phái Nhất",
+      "is_deceased": false
+    },
+    "relationship": {
+      "relationship_type": "sibling",
+      "a_calls_b": "Em",
+      "b_calls_a": "Anh",
+      "description": "Anh em ruột cùng cha",
+      "distance_a": 1,
+      "distance_b": 1,
+      "path": [
+        "22222222-2222-4222-8222-222222222222",
+        "44444444-4444-4444-8444-444444444444",
+        "33333333-3333-4333-8333-333333333333"
+      ],
+      "path_labels": [
+        "con của",
+        "cha của"
+      ],
+      "common_ancestor": {
+        "id": "44444444-4444-4444-8444-444444444444",
+        "full_name": "Phạm Phú Kiểm Cha",
+        "generation": 9,
+        "branch": "Phái Nhất",
+        "is_deceased": true
+      },
+      "path_people": [
+        {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "full_name": "Phạm Phú Kiểm A",
+          "generation": 10,
+          "branch": "Phái Nhất",
+          "honorific": null
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "full_name": "Phạm Phú Kiểm Cha",
+          "generation": 9,
+          "branch": "Phái Nhất",
+          "honorific": null
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333333",
+          "full_name": "Phạm Phú Kiểm B",
+          "generation": 10,
+          "branch": "Phái Nhất",
+          "honorific": null
+        }
+      ]
+    }
+  },
+  "provenance": [
+    {
+      "source_id": "giapha-db",
+      "source_type": "database",
+      "title": "Gia phả họ Phạm Phú",
+      "record_id": "11111111-1111-4111-8111-111111111111",
+      "verified": true
+    }
+  ],
+  "verification_status": "verified_record",
+  "meta": {
+    "intent": "RELATIONSHIP",
+    "latency_ms": 21.3,
+    "engine": "deterministic"
+  }
+}

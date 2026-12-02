@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
 import rehypeSanitize from "rehype-sanitize";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import {
@@ -76,8 +77,12 @@ function CodeBlock({ children }: { children: React.ReactNode }) {
   );
 }
 
+// remark-breaks renders a single newline as <br>, as the v1 renderer did: rag joins "• …" lines
+// with one newline, and stored legacy messages rely on it. Code blocks are unaffected.
+const REMARK_PLUGINS = [remarkGfm, remarkBreaks];
+
 const markdownComponents: Components = {
-  // Không dùng H1 quá lớn trong chat — hạ xuống H2
+  // No oversized H1 inside chat bubbles: demote to H2.
   h1: ({ children }) => <h2>{children}</h2>,
   h2: ({ children }) => <h2>{children}</h2>,
   h3: ({ children }) => <h3>{children}</h3>,
@@ -120,7 +125,7 @@ const markdownComponents: Components = {
   td: ({ children }) => (
     <td className="px-3.5 py-2.5 border-t border-[#E8E2D8] text-[#292725] align-top">{children}</td>
   ),
-  // Không render ảnh tự do từ AI response để tránh tracking pixel / layout vỡ
+  // Never render images from AI output (tracking pixels, broken layout).
   img: ({ alt }) => (alt ? <span className="text-xs text-[#5C5750]">[{alt}]</span> : null),
 };
 
@@ -140,7 +145,7 @@ export default function ChatMessageRenderer({
       data-streaming={isStreaming ? "true" : "false"}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={[[rehypeSanitize, chatSanitizeSchema]]}
         components={markdownComponents}
       >

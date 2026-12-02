@@ -32,6 +32,8 @@ export interface ChatHistoryMessage {
   content: string;
   /** null when the stored timestamp is missing or unparseable */
   timestamp: string | null;
+  /** Assistant structured payload, passed through by the backend; re-validated before render. */
+  structured?: unknown;
 }
 
 export interface ChatHistorySessionDetail {

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "mode": "lunar",
+  "type": "lunar",
+  "message": "Ngày 21/01/1985 dương lịch là **mùng 1 tháng Giêng năm Ất Sửu** (âm lịch).",
+  "data": {
+    "lunar": {
+      "kind": "conversion",
+      "conversion": {
+        "direction": "solar_to_lunar",
+        "solar_date": "1985-01-21",
+        "lunar": {
+          "day": 1,
+          "month": 1,
+          "year": 1985,
+          "is_leap_month": false,
+          "can_chi_year": "Ất Sửu"
+        },
+        "weekday": "Thứ Hai"
+      },
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  "meta": {
+    "intent": "LUNAR_CONVERT",
+    "latency_ms": 1.2,
+    "engine": "deterministic"
+  }
+}

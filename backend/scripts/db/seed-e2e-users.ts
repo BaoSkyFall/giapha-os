@@ -1,10 +1,12 @@
 // db:seed-e2e (plan 1.7): giapha_e2e := TEMPLATE giapha (full transformed prod copy), then adds
 // the synthetic e2e accounts from test/fixtures/db/e2e-users.json (bcrypt $2a$ of test PINs).
 // Existing users and their hashes are never modified (G-PW); the gate checksum is re-verified
-// on giapha_e2e for the copied prod users.
+// on giapha_e2e for the copied prod users. Then upserts the synthetic AI-advisor persons
+// (test/fixtures/db/e2e-ai-persons.json, see seed-e2e-persons.ts).
 import * as fs from 'fs';
 import * as path from 'path';
-import { BACKEND_DIR, bcrypt2a, connect, fail, log, one, readState, recreateDatabase } from './lib/db';
+import { BACKEND_DIR, bcrypt2a, connect, fail, log, migrateDeploy, one, readState, recreateDatabase } from './lib/db';
+import { E2E_DB, seedE2EPersons } from './seed-e2e-persons';
 
 type E2EUser = { id: string; email: string; pin: string; role: string; phone: string | null; full_name: string };
 const FIXTURE = path.join(BACKEND_DIR, 'test', 'fixtures', 'db', 'e2e-users.json');
@@ -13,6 +15,9 @@ async function main(): Promise<void> {
   const users = (JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as { users: E2EUser[] }).users;
   log('recreate giapha_e2e from template giapha');
   await recreateDatabase('giapha_e2e', 'giapha');
+  // The template may lag behind the branch (e.g. new chat_sessions columns): bring giapha_e2e up to date.
+  log('prisma migrate deploy on giapha_e2e');
+  migrateDeploy('giapha_e2e');
   const c = connect('giapha_e2e');
   try {
     const ids = users.map((u) => u.id);
@@ -42,6 +47,7 @@ async function main(): Promise<void> {
       `SELECT md5(string_agg(id::text || ':' || coalesce(password_hash, ''), ',' ORDER BY id)) FROM public.users
         WHERE id <> ALL($1::uuid[])`, ids);
     if (after !== before) fail('existing user hashes changed on giapha_e2e');
+    await seedE2EPersons(c, E2E_DB);
     const n = await one<number>(c, 'SELECT count(*)::int FROM public.users');
     log(`giapha_e2e ready: users=${n} (+${users.length} e2e accounts); prod hashes unchanged`);
   } finally {

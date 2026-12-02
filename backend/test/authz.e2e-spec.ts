@@ -6,6 +6,7 @@
 // without touching fixture data. Rows for other modules are appended to matrix.ts by their owners.
 import { randomUUID } from 'crypto';
 import { AUTHZ_ROUTES, type AuthzRoute, isAllowed, PRINCIPALS } from '../src/common/authz/matrix';
+import { ChatSessionsController } from '../src/chat-sessions/chat-sessions.controller';
 import { EventsController } from '../src/events/events.controller';
 import { GenealogyController } from '../src/genealogy/genealogy.controller';
 import { LoginHistoryController } from '../src/login-history/login-history.controller';
@@ -27,6 +28,7 @@ const COVERED_CONTROLLERS = [
   EventsController,
   PublicController,
   LoginHistoryController,
+  ChatSessionsController,
 ];
 
 const label = (r: AuthzRoute) => `${r.method} ${r.path}`;

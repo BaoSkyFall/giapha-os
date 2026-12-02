@@ -109,9 +109,12 @@ model chat_sessions {
   scratchpad Json     @default("{}")
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
+  pinned     Boolean  @default(false)
+  archived   Boolean  @default(false)
   users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([user_id, updated_at(sort: Desc)], map: "idx_chat_sessions_user_id")
+  @@index([user_id, archived, pinned(sort: Desc), updated_at(sort: Desc)], map: "idx_chat_sessions_user_list")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

@@ -113,7 +113,7 @@ describe("ChatMessageRenderer — Production Rich Text & Security Suite", () => 
     expect(externalLink).toHaveAttribute("rel", "noopener noreferrer nofollow");
   });
 
-  it("T08 — Long text, GFM Table & Code Block Copy", () => {
+  it("T08 — Long text, GFM Table & Code Block Copy", async () => {
     const md = [
       "| Sự kiện | Địa điểm | Ghi chú |",
       "| :--- | :--- | :--- |",
@@ -132,12 +132,70 @@ describe("ChatMessageRenderer — Production Rich Text & Security Suite", () => 
     const copyBtn = screen.getByRole("button", { name: "Sao chép đoạn mã" });
     fireEvent.click(copyBtn);
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith("SELECT * FROM persons LIMIT 1;");
+    expect(await screen.findByText("Đã chép")).toBeInTheDocument();
+  });
+
+  it("T09 — XSS: protocol-relative, data: and vbscript: links render as plain text", () => {
+    const md = [
+      "[Proto](//evil.example/x)",
+      "[Backslash](/\\evil.example)",
+      "[Data](data:text/html,<script>alert(1)</script>)",
+      "[VB](vbscript:msgbox(1))",
+      "[Upper](JaVaScRiPt:alert(1))",
+    ].join("\n\n");
+    const { container } = render(<ChatMessageRenderer content={md} />);
+    // Markdown percent-encodes "/\x" to "/%5Cx" (a same-origin path); nothing else may become a link.
+    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href") ?? "");
+    expect(hrefs.every((h) => h.startsWith("/") && !h.startsWith("//") && !h.startsWith("/\\"))).toBe(true);
+    expect(hrefs.length).toBeLessThanOrEqual(1);
+    expect(screen.getByText("Proto").tagName).toBe("SPAN");
+    expect(screen.getByText("Upper").tagName).toBe("SPAN");
+  });
+
+  it("T10 — XSS: raw HTML (iframe, onerror, style) is never rendered as elements", () => {
+    const md = [
+      '<iframe src="https://evil.example"></iframe>',
+      '<a href="javascript:alert(1)" onclick="alert(1)">raw</a>',
+      '<p style="color:red" onmouseover="alert(1)">styled</p>',
+    ].join("\n\n");
+    const { container } = render(<ChatMessageRenderer content={md} />);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("[onclick]")).toBeNull();
+    expect(container.querySelector("[onmouseover]")).toBeNull();
+    expect(container.querySelector("[style]")).toBeNull();
+    expect(container.innerHTML).not.toMatch(/href="javascript:/i);
+  });
+
+  it("T13 — Single newlines render as <br> inside one paragraph (rag bullet lines)", () => {
+    const { container } = render(<ChatMessageRenderer content={"A\n• B\n• C"} />);
+    const paragraphs = container.querySelectorAll("p");
+    expect(paragraphs).toHaveLength(1);
+    expect(paragraphs[0].querySelectorAll("br")).toHaveLength(2);
+    expect(paragraphs[0].textContent).toContain("• B");
+  });
+
+  it("T14 — GFM dash list still renders as <ul> with remark-breaks", () => {
+    const { container } = render(<ChatMessageRenderer content={"- a\n- b"} />);
+    expect(container.querySelectorAll("ul > li")).toHaveLength(2);
+    expect(container.querySelector("br")).toBeNull();
+  });
+
+  it("T15 — Fenced code keeps its newlines and contains no <br>", () => {
+    const { container } = render(
+      <ChatMessageRenderer content={"```text\nline 1\nline 2\nline 3\n```"} />,
+    );
+    const pre = container.querySelector("pre");
+    expect(pre).toBeInTheDocument();
+    expect(pre?.querySelector("br")).toBeNull();
+    expect(pre?.textContent).toContain("line 1\nline 2\nline 3");
   });
 
   it("T12 — Legacy & Helper guards: URL protocol validation và normalizeStreamingMarkdown", () => {
     expect(isSafeUrl("/events")).toBe(true);
     expect(isSafeUrl("https://tocphamphu.vn")).toBe(true);
     expect(isSafeUrl("//evil.com")).toBe(false);
+    expect(isSafeUrl("/\\evil.com")).toBe(false);
+    expect(isSafeUrl("#section")).toBe(true);
     expect(isSafeUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeUrl("data:text/html,<script>")).toBe(false);
 

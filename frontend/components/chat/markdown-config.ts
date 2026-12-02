@@ -4,18 +4,19 @@ import type { Options as SanitizeOptions } from "rehype-sanitize";
 const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 
 /**
- * Kiểm tra URL có an toàn để render thành thẻ <a> hay không.
- * Chặn tuyệt đối javascript:, data:, vbscript: và protocol-relative (//).
+ * Whether an href is safe to render as an <a>.
+ * Blocks javascript:, data:, vbscript: and protocol-relative (//, /\) URLs.
  */
 export function isSafeUrl(href?: string | null): boolean {
   if (!href) return false;
   const trimmed = href.trim();
   if (!trimmed) return false;
 
-  // Allow relative app routes (/events, /tra-cuu-ai) and hash anchors (#section)
-  // Block protocol-relative URLs like //evil.com
-  if ((trimmed.startsWith("/") && !trimmed.startsWith("//")) || trimmed.startsWith("#")) {
-    return true;
+  // Relative app routes (/events) and hash anchors (#section) are allowed.
+  // Protocol-relative URLs (//evil.com, /\evil.com) are not.
+  if (trimmed.startsWith("#")) return true;
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//") && !trimmed.startsWith("/\\");
   }
 
   try {
@@ -32,8 +33,8 @@ export function isExternalUrl(href: string): boolean {
 }
 
 /**
- * Schema sanitize chặt chẽ cho nội dung Markdown của AI Chatbot.
- * Không cho phép script, style, iframe, form hoặc bất kỳ event handler nào.
+ * Strict sanitize schema for AI chat markdown.
+ * No script, style, iframe, form, img or event handlers.
  */
 export const chatSanitizeSchema: SanitizeOptions = {
   ...defaultSchema,
@@ -80,8 +81,8 @@ export const chatSanitizeSchema: SanitizeOptions = {
 };
 
 /**
- * Chuẩn hóa nhẹ nội dung đang stream để tránh vỡ layout khi code fence chưa đóng.
- * Tuyệt đối không xóa ký tự Markdown hợp lệ bằng regex.
+ * Close an unterminated code fence while streaming so the layout does not break.
+ * Never strips valid markdown characters.
  */
 export function normalizeStreamingMarkdown(content: string, isStreaming = false): string {
   if (!content) return "";

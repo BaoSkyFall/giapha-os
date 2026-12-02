@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { phoneDigitVariants } from '../common/sql/member-search';
+import { answerModeSchema, parseStructured } from '../chat-sessions/structured.schema';
 import { notFound } from '../persons/validation';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -130,13 +131,21 @@ export class ChatHistoryService {
     const raw = Array.isArray(row.messages) ? row.messages : [];
     const messages = raw
       .filter((m): m is Prisma.JsonObject => !!m && typeof m === 'object' && !Array.isArray(m))
-      .map((m) => ({
+      .map((m) => {
         // Owner writes accept any element shape: normalise so the admin viewer can always render.
-        role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
-        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? ''),
-        timestamp:
-          typeof m.timestamp === 'string' && !Number.isNaN(Date.parse(m.timestamp)) ? m.timestamp : null,
-      }));
+        const role = m.role === 'user' ? ('user' as const) : ('assistant' as const);
+        const mode = answerModeSchema.safeParse(m.mode);
+        // `structured` is passed through only if it still re-parses with the shared contract.
+        const structured = role === 'assistant' ? parseStructured(m.structured) : null;
+        return {
+          role,
+          content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? ''),
+          timestamp:
+            typeof m.timestamp === 'string' && !Number.isNaN(Date.parse(m.timestamp)) ? m.timestamp : null,
+          ...(mode.success ? { mode: mode.data } : {}),
+          ...(structured ? { structured } : {}),
+        };
+      });
     const profile = row.users.profiles;
     return {
       id: row.id,

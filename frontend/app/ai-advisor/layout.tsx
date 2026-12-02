@@ -1,4 +1,3 @@
-import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import config from "@/app/config";
 
@@ -7,17 +6,12 @@ export const metadata = {
   description: "Hỏi đáp về thành viên và lịch sử dòng họ",
 };
 
-export default function AiAdvisorLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+/** App-style layout: site header + a full-height chat workspace (no footer, as in pen 07). */
+export default function AiAdvisorLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-rice-paper flex flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden bg-rice-paper">
       <Header siteName={config.siteName} />
-      <main className="flex-1 flex flex-col">{children}</main>
-      <Footer />
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
     </div>
   );
 }
-
