@@ -122,7 +122,7 @@ export default function PersonCard({ person, compact }: PersonCardProps) {
           ))}
         </dl>
       )}
-      {!compact && validProfileHref && (
+      {!compact && validProfileHref && person.id && (
         <div>
           <button
             type="button"
@@ -135,7 +135,7 @@ export default function PersonCard({ person, compact }: PersonCardProps) {
           {showTree && (
             <MiniFamilyTree
               root={{
-                id: person.id!,
+                id: person.id,
                 full_name: displayName(person),
                 gender: person.gender ?? undefined,
                 generation: person.generation,

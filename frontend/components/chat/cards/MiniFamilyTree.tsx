@@ -143,11 +143,16 @@ export default function MiniFamilyTree({
             avatar_url: tp.avatar_url ?? null,
           });
         }
-        setChildren(directChildren);
+        if (!signal?.aborted) {
+          setChildren(directChildren);
+        }
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+          return;
+        }
         setError("Không thể tải thông tin con cái lúc này");
-      } finally {
+      }
+      if (!signal?.aborted) {
         setLoading(false);
       }
     },
@@ -258,9 +263,14 @@ export default function MiniFamilyTree({
                         </p>
                         <p className="text-[11px] text-[#5C5750] truncate">
                           {child.birth_year
-                            ? `Sinh ${child.birth_year}`
-                            : "Chưa rõ"}
-                          {child.is_deceased ? " · Đã khuất" : ""}
+                            ? `Sinh ${child.birth_year}${child.is_deceased ? " · Đã khuất" : ""}`
+                            : child.is_deceased
+                              ? "Đã khuất"
+                              : child.gender === "male"
+                                ? "Con trai"
+                                : child.gender === "female"
+                                  ? "Con gái"
+                                  : "Con trực hệ"}
                         </p>
                       </div>
                     </>

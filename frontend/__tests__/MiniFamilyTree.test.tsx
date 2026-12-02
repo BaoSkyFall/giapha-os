@@ -88,5 +88,21 @@ describe("MiniFamilyTree — FIX-03 Regression Suite", () => {
     expect(screen.queryByText("Cháu Nội Giả Định")).not.toBeInTheDocument();
     expect(screen.queryByText("Cha Giả Định")).not.toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getByText("Con trai")).toBeInTheDocument();
+  });
+
+  it("shows error state with retry button on HTTP failure", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<MiniFamilyTree root={ROOT_PERSON} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Không thể tải thông tin con cái lúc này/i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /Thử lại/i })).toBeInTheDocument();
   });
 });
