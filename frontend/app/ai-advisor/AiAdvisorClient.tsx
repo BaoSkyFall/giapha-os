@@ -130,9 +130,41 @@ function placeholderFor(empty: boolean, mode: AnswerMode, narrow: boolean): stri
 interface Props {
   serverSessions: ServerSessionRow[];
   firstName: string | null;
+  /** From `/ai-advisor/{id}`: the conversation to open on load. */
+  initialSessionId?: string;
 }
 
-export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
+const ADVISOR_PATH = "/ai-advisor";
+
+/** Conversation id in `/ai-advisor/{id}`, or undefined on `/ai-advisor`. */
+export function sessionIdFromPath(pathname: string): string | undefined {
+  const m = /^\/ai-advisor\/([^/]+)\/?$/.exec(pathname);
+  if (!m) return undefined;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return undefined;
+  }
+}
+
+export function advisorPath(id: string | undefined): string {
+  return id ? `${ADVISOR_PATH}/${encodeURIComponent(id)}` : ADVISOR_PATH;
+}
+
+/**
+ * Keeps the address bar on the open conversation. Native history calls are synced into the
+ * Next router without a server round trip; both URLs render the same page, so nothing remounts.
+ */
+function syncUrl(id: string | undefined, how: "push" | "replace") {
+  const target = advisorPath(id);
+  if (window.location.pathname === target) return;
+  if (how === "push") window.history.pushState(null, "", target);
+  else window.history.replaceState(null, "", target);
+}
+
+const loginHref = () => `/login?next=${encodeURIComponent(window.location.pathname)}`;
+
+export default function AiAdvisorClient({ serverSessions, firstName, initialSessionId }: Props) {
   const [serverList, setServerList] = useState<SessionMeta[]>(() => serverSessions.map(toSessionMeta));
   const [localList, setLocalList] = useState<SessionMeta[]>([]);
   const [listLoading, setListLoading] = useState(false);
@@ -198,7 +230,7 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
       const qs = params.toString();
       const res = await fetch(`/api/chat/sessions${qs ? `?${qs}` : ""}`);
       if (res.status === 401) {
-        window.location.href = "/login?next=/ai-advisor";
+        window.location.href = loginHref();
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -384,7 +416,9 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
     setDraftTitle(null);
   }, []);
 
-  const handleNew = useCallback(() => {
+  const handleNew = useCallback((opts: { history?: "push" | "replace" | "none" } = {}) => {
+    const how = opts.history ?? "push";
+    if (how !== "none") syncUrl(undefined, how);
     resetConversation();
     setActiveId(undefined);
     setActiveSource("server");
@@ -394,7 +428,9 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
   }, [resetConversation]);
 
   const handleSelect = useCallback(
-    async (s: SessionMeta) => {
+    async (s: SessionMeta, opts: { history?: "push" | "replace" | "none" } = {}) => {
+      const how = opts.history ?? "push";
+      if (how !== "none") syncUrl(s.id, how);
       resetConversation();
       setActiveId(s.id);
       setActiveSource(s.source);
@@ -411,7 +447,15 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
         const res = await fetch(`/api/chat/sessions/${encodeURIComponent(s.id)}`);
         if (stale()) return;
         if (res.status === 401) {
-          window.location.href = "/login?next=/ai-advisor";
+          window.location.href = loginHref();
+          return;
+        }
+        if (res.status === 404 || res.status === 403) {
+          // Deleted, or not this member's: back to a new conversation on /ai-advisor.
+          syncUrl(undefined, "replace");
+          setActiveId(undefined);
+          setActiveSource("server");
+          setNotice("Không tìm thấy cuộc trò chuyện này.");
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -462,6 +506,8 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
       setSteps([]);
       setNotice(null);
       if (!activeId) {
+        // The new conversation gets its own URL; replace so Back leaves the advisor as before.
+        syncUrl(sessionId, "replace");
         setActiveId(sessionId);
         setActiveSource(source);
         setDraftTitle(message.slice(0, 60));
@@ -491,7 +537,7 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
           }),
         });
         if (res.status === 401) {
-          window.location.href = "/login?next=/ai-advisor";
+          window.location.href = loginHref();
           return;
         }
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
@@ -651,6 +697,47 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
     [messages, picks],
   );
 
+  // ── URL ↔ conversation ─────────────────────────────────────
+
+  /** Session row for an id: listed (server or device), else a server row to fetch by id. */
+  const metaFor = useCallback(
+    (id: string): SessionMeta =>
+      [...serverList, ...localList, ...loadLocalSessionIndex()].find((x) => x.id === id) ?? {
+        id,
+        title: "",
+        updatedAt: new Date().toISOString(),
+        source: "server",
+      },
+    [serverList, localList],
+  );
+  const metaForRef = useRef(metaFor);
+  const selectRef = useRef(handleSelect);
+  const newRef = useRef(handleNew);
+  useEffect(() => {
+    metaForRef.current = metaFor;
+    selectRef.current = handleSelect;
+    newRef.current = handleNew;
+  });
+
+  // Deep link: open `/ai-advisor/{id}` once on load (the URL is already right).
+  const openedInitial = useRef(false);
+  useEffect(() => {
+    if (openedInitial.current || !initialSessionId) return;
+    openedInitial.current = true;
+    void selectRef.current(metaForRef.current(initialSessionId), { history: "none" });
+  }, [initialSessionId]);
+
+  // Back / Forward: show the conversation of the URL the browser returned to.
+  useEffect(() => {
+    const onPop = () => {
+      const id = sessionIdFromPath(window.location.pathname);
+      if (id) void selectRef.current(metaForRef.current(id), { history: "none" });
+      else newRef.current({ history: "none" });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   // ── Session actions (optimistic, rolled back on failure) ─────
 
   const patchSession = useCallback(
@@ -705,7 +792,7 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
 
   const remove = useCallback(
     async (s: SessionMeta) => {
-      if (s.id === activeId) handleNew();
+      if (s.id === activeId) handleNew({ history: "replace" });
       if (s.source === "local") {
         deleteLocalSession(s.id);
         setLocalList((prev) => {
@@ -751,7 +838,7 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
     canArchive,
     loading: listLoading,
     onSelect: handleSelect,
-    onNew: handleNew,
+    onNew: () => handleNew(),
     onTogglePin: togglePin,
     onRename: rename,
     onToggleArchive: toggleArchive,
