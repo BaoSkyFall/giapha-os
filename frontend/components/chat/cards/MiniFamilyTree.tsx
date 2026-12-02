@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { GitFork, Loader2, RefreshCw, User } from "lucide-react";
+import { profileHref } from "@/lib/ai/structured";
+import { safeAvatarUrl } from "./format";
 
 export interface MiniFamilyTreeRoot {
   id: string;
@@ -55,11 +57,12 @@ function NodeAvatar({
   gender?: string;
   avatarUrl?: string | null;
 }) {
-  if (avatarUrl) {
+  const safeSrc = safeAvatarUrl(avatarUrl);
+  if (safeSrc) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={avatarUrl}
+        src={safeSrc}
         alt={fullName}
         className="w-7 h-7 rounded-full object-cover border border-[#d6d3d1] shrink-0"
       />
@@ -89,6 +92,13 @@ export default function MiniFamilyTree({
     async (signal?: AbortSignal) => {
       if (initialChildren !== undefined) {
         setChildren(initialChildren);
+        setLoading(false);
+        setError(null);
+        return;
+      }
+
+      if (!profileHref(root.id)) {
+        setChildren([]);
         setLoading(false);
         setError(null);
         return;
@@ -167,25 +177,36 @@ export default function MiniFamilyTree({
       <div className="overflow-x-auto min-w-0 pb-1">
         <div className="min-w-fit flex flex-col items-center">
           {/* Root Node */}
-          <Link
-            href={`/dashboard/members/${encodeURIComponent(root.id)}`}
-            className="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#FFFFFF] border-2 border-[#B31D1D] shadow-xs hover:bg-[#FDF2F2] transition-colors max-w-[260px]"
-          >
-            <NodeAvatar
-              fullName={root.full_name}
-              gender={root.gender}
-              avatarUrl={root.avatar_url}
-            />
-            <div className="min-w-0 text-left">
-              <p className="text-xs font-bold text-[#292725] truncate">
-                {root.full_name}
-              </p>
-              <p className="text-[11px] text-[#5C5750]">
-                {root.birth_year ? `Sinh ${root.birth_year}` : "Chưa rõ năm sinh"}
-                {root.is_deceased ? " · Đã khuất" : ""}
-              </p>
-            </div>
-          </Link>
+          {(() => {
+            const rootHref = profileHref(root.id);
+            const rootInner = (
+              <>
+                <NodeAvatar
+                  fullName={root.full_name}
+                  gender={root.gender}
+                  avatarUrl={root.avatar_url}
+                />
+                <div className="min-w-0 text-left">
+                  <p className="text-xs font-bold text-[#292725] truncate">
+                    {root.full_name}
+                  </p>
+                  <p className="text-[11px] text-[#5C5750]">
+                    {root.birth_year ? `Sinh ${root.birth_year}` : "Chưa rõ năm sinh"}
+                    {root.is_deceased ? " · Đã khuất" : ""}
+                  </p>
+                </div>
+              </>
+            );
+            const rootClass =
+              "inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#FFFFFF] border-2 border-[#B31D1D] shadow-xs hover:bg-[#FDF2F2] transition-colors max-w-[260px]";
+            return rootHref ? (
+              <Link href={rootHref} className={rootClass}>
+                {rootInner}
+              </Link>
+            ) : (
+              <div className={rootClass}>{rootInner}</div>
+            );
+          })()}
 
           {/* Vertical connector from root */}
           <div className="w-px h-4 bg-[#d6d3d1]" aria-hidden="true" />
@@ -222,13 +243,10 @@ export default function MiniFamilyTree({
               )}
 
               <div className="flex flex-nowrap sm:flex-wrap items-start justify-center gap-2.5">
-                {children.map((child) => (
-                  <div key={child.id} className="flex flex-col items-center">
-                    <div className="w-px h-3 bg-[#d6d3d1]" aria-hidden="true" />
-                    <Link
-                      href={`/dashboard/members/${encodeURIComponent(child.id)}`}
-                      className="inline-flex items-center gap-2 px-2.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#d6d3d1] hover:border-[#B31D1D] hover:bg-[#FAF8F3] transition-colors w-[168px]"
-                    >
+                {children.map((child) => {
+                  const childHref = profileHref(child.id);
+                  const childInner = (
+                    <>
                       <NodeAvatar
                         fullName={child.full_name}
                         gender={child.gender}
@@ -245,9 +263,23 @@ export default function MiniFamilyTree({
                           {child.is_deceased ? " · Đã khuất" : ""}
                         </p>
                       </div>
-                    </Link>
-                  </div>
-                ))}
+                    </>
+                  );
+                  const childClass =
+                    "inline-flex items-center gap-2 px-2.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#d6d3d1] hover:border-[#B31D1D] hover:bg-[#FAF8F3] transition-colors w-[168px]";
+                  return (
+                    <div key={child.id} className="flex flex-col items-center">
+                      <div className="w-px h-3 bg-[#d6d3d1]" aria-hidden="true" />
+                      {childHref ? (
+                        <Link href={childHref} className={childClass}>
+                          {childInner}
+                        </Link>
+                      ) : (
+                        <div className={childClass}>{childInner}</div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

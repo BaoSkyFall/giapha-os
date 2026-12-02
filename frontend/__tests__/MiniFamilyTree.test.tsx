@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import MiniFamilyTree, {
   type MiniFamilyTreeChild,
   type MiniFamilyTreeRoot,
-} from "@/app/tra-cuu-ai/components/MiniFamilyTree";
+} from "@/components/chat/cards/MiniFamilyTree";
 
 const ROOT_PERSON: MiniFamilyTreeRoot = {
   id: "0911c310-31cd-43c2-a705-67770bd074df",
@@ -15,9 +15,9 @@ const ROOT_PERSON: MiniFamilyTreeRoot = {
 };
 
 const INITIAL_CHILDREN: MiniFamilyTreeChild[] = [
-  { id: "child-si-001", full_name: "Phạm Phú Sĩ", gender: "male", is_deceased: true },
-  { id: "child-tai-002", full_name: "Phạm Phú Tài", gender: "male", is_deceased: true },
-  { id: "child-luoc-003", full_name: "Phạm Xuân Lược", gender: "male", is_deceased: true },
+  { id: "fc22c7b0-5e7a-4c13-977e-0cdcc29cd5fa", full_name: "Phạm Phú Sĩ", gender: "male", is_deceased: true },
+  { id: "2a15f9c1-47a8-4106-85e8-1f223725e124", full_name: "Phạm Phú Tài", gender: "male", is_deceased: true },
+  { id: "fb01635d-6cb4-489a-acde-a0afd1b517ba", full_name: "Phạm Xuân Lược", gender: "male", is_deceased: true },
 ];
 
 describe("MiniFamilyTree — FIX-03 Regression Suite", () => {
@@ -64,7 +64,7 @@ describe("MiniFamilyTree — FIX-03 Regression Suite", () => {
         relationships: [
           {
             direction: "child",
-            targetPerson: { id: "child-si-001", full_name: "Phạm Phú Sĩ", gender: "male" },
+            targetPerson: { id: "fc22c7b0-5e7a-4c13-977e-0cdcc29cd5fa", full_name: "Phạm Phú Sĩ", gender: "male" },
           },
           {
             direction: "grandchild",
