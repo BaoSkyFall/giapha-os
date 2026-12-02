@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AnswerMode, CandidatePerson, ChatMessage, StreamChunk, StructuredAnswerPayload } from "@/types/ai-advisor";
 import { profileHref } from "@/lib/ai/structured";
-import { candidateFollowUp } from "@/components/chat/cards/format";
+import { candidateFollowUp, suggestionPersonId } from "@/components/chat/cards/format";
 import AdvisorSidebar from "./components/AdvisorSidebar";
 import Composer, { type ComposerHandle } from "./components/Composer";
 import { AssistantMessage, ThinkingState, UserBubble, type ProgressStep } from "./components/MessageList";
@@ -629,6 +629,15 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
     [send],
   );
 
+  /** A follow-up chip about a person already resolved in that answer carries their id (no re-pick). */
+  const pickSuggestion = useCallback(
+    (m: ThreadMessage, suggestion: string) => {
+      const id = suggestionPersonId((m.structured as StructuredAnswerPayload | undefined)?.data, suggestion);
+      void send(suggestion, { selectedPersonId: id && profileHref(id) ? id : undefined });
+    },
+    [send],
+  );
+
   /** Selected candidate per assistant message: a click in this view, or the follow-up that came next. */
   const selectedFor = useCallback(
     (index: number): string | null => {
@@ -839,7 +848,7 @@ export default function AiAdvisorClient({ serverSessions, firstName }: Props) {
                     onRevealDone={onRevealDone}
                     onRegenerate={regenerate}
                     onPickCandidate={(c) => pickCandidate(m.key, c)}
-                    onPickSuggestion={(s) => void send(s)}
+                    onPickSuggestion={(s) => pickSuggestion(m, s)}
                   />
                 ),
               )}

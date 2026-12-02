@@ -105,3 +105,43 @@ export function safeAvatarUrl(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+const nameKey = (v: string) => v.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/g, " ").trim();
+
+/**
+ * Person a follow-up suggestion is about, so picking the chip skips a second disambiguation:
+ * the answer's primary / secondary / related person whose full name (diacritics kept) appears
+ * in the suggestion as a whole name. Longest name wins ("Phạm Phú Chiến" over "Phạm Phú Chi");
+ * two different ids with the same matching name → undefined (let the server ask).
+ */
+export function suggestionPersonId(
+  data: { primary_person?: PersonRef | null; secondary_person?: PersonRef | null; related_persons?: PersonRef[] | null } | null | undefined,
+  suggestion: string,
+): string | undefined {
+  if (!data) return undefined;
+  const people = [data.primary_person, data.secondary_person, ...(data.related_persons ?? [])].filter(
+    (p): p is PersonRef => !!p && typeof p.id === "string" && typeof p.full_name === "string" && !!p.full_name.trim(),
+  );
+  const text = nameKey(suggestion);
+  const hits = people.filter((p) => {
+    const name = nameKey(p.full_name);
+    let from = 0;
+    for (;;) {
+      const at = text.indexOf(name, from);
+      if (at < 0) return false;
+      const before = at === 0 ? "" : text[at - 1];
+      const after = text[at + name.length] ?? "";
+      if (!/\p{L}/u.test(before) && !/\p{L}/u.test(after)) return true;
+      from = at + 1;
+    }
+  });
+  if (hits.length === 0) return undefined;
+  const longest = Math.max(...hits.map((p) => nameKey(p.full_name).length));
+  const ids = new Set(hits.filter((p) => nameKey(p.full_name).length === longest).map((p) => p.id));
+  return ids.size === 1 ? [...ids][0] : undefined;
+}
+
+interface PersonRef {
+  id: string;
+  full_name: string;
+}

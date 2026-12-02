@@ -222,3 +222,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function profileHref(id: unknown): string | null {
   return typeof id === "string" && UUID_RE.test(id) ? `/dashboard/members/${id}` : null;
 }
+
+/** Full family tree rooted at a person (members page, tree view); null for a non-UUID id. */
+export function treeHref(id: unknown): string | null {
+  return typeof id === "string" && UUID_RE.test(id)
+    ? `/dashboard/members?view=tree&rootId=${encodeURIComponent(id)}`
+    : null;
+}
