@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, CircleCheck } from "lucide-react";
 import type { CandidatePerson } from "@/types/ai-advisor";
-import { candidateMeta, displayName, initialOf, stripQualifier } from "./format";
+import { candidateMeta, displayName, initialOf, safeAvatarUrl, stripQualifier } from "./format";
 
 interface CandidatePickerProps {
   candidates: CandidatePerson[];
@@ -14,6 +14,18 @@ interface CandidatePickerProps {
   disabled?: boolean;
 }
 
+/** Eldest generation first (đời 1 before đời 9), then earlier birth year; unknown last; stable. */
+export function byGeneration(candidates: CandidatePerson[]): CandidatePerson[] {
+  const rank = (v: number | null | undefined) => (typeof v === "number" ? v : Number.POSITIVE_INFINITY);
+  return candidates
+    .map((c, i) => ({ c, i }))
+    .sort(
+      (a, b) =>
+        rank(a.c.generation) - rank(b.c.generation) || rank(a.c.birth_year) - rank(b.c.birth_year) || a.i - b.i,
+    )
+    .map(({ c }) => c);
+}
+
 /** Two or fewer options stack in one narrow column; more go in a 2-column grid (pen 07c). */
 const VISIBLE_IN_GRID = 4;
 
@@ -21,8 +33,9 @@ const VISIBLE_IN_GRID = 4;
  * Disambiguation options (pen 07c "Options" / "Option Grid"): avatar initial, name and
  * "Đời · Phái – Chi · sinh" meta. Extra options collapse behind "Xem thêm N người".
  */
-export default function CandidatePicker({ candidates, selectedId, onPick, disabled }: CandidatePickerProps) {
+export default function CandidatePicker({ candidates: unsorted, selectedId, onPick, disabled }: CandidatePickerProps) {
   const [expanded, setExpanded] = useState(false);
+  const candidates = byGeneration(unsorted);
   const grid = candidates.length > 2;
   const limit = grid ? VISIBLE_IN_GRID : candidates.length;
   // Never hide the selected option behind the collapse.
@@ -60,10 +73,20 @@ export default function CandidatePicker({ candidates, selectedId, onPick, disabl
                 } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-heritage-red`}
               >
                 <span
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DFF2FE] text-[13px] font-bold text-[#0084D1]"
+                  className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#DFF2FE] text-[13px] font-bold text-[#0084D1]"
                   aria-hidden
                 >
-                  {initialOf(c.display_name)}
+                  {safeAvatarUrl(c.avatar_url) ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- small allowlisted avatar
+                    <img
+                      src={safeAvatarUrl(c.avatar_url) as string}
+                      alt=""
+                      className="size-full object-cover"
+                      data-testid="candidate-avatar"
+                    />
+                  ) : (
+                    initialOf(c.display_name)
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-semibold text-stone-900">
