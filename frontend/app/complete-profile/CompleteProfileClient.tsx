@@ -1,7 +1,6 @@
 "use client";
 
 import { authedFetch } from "@/lib/api/client";
-import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 
 type CompleteProfileResponse = {
@@ -47,7 +46,6 @@ export default function CompleteProfileClient({
   generationOptions,
   initialProfile,
 }: CompleteProfileClientProps) {
-  const router = useRouter();
   const [fullName, setFullName] = useState(initialProfile.fullName);
   const [birthYear, setBirthYear] = useState<number | "">(
     initialProfile.birthYear ?? "",
@@ -203,8 +201,10 @@ export default function CompleteProfileClient({
       }
 
       setInfo("Đã cập nhật thông tin. Đang chuyển vào hệ thống...");
-      router.push("/dashboard");
-      router.refresh();
+      // Hard navigation: the response just re-issued gp_at with pc=true. A soft
+      // router.push + router.refresh races (refresh re-renders /complete-profile and the
+      // client router cache can still hold the old /dashboard -> /complete-profile redirect).
+      window.location.assign("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Có lỗi không xác định.");
     } finally {
