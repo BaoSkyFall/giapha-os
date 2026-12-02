@@ -24,7 +24,17 @@ const SIMULATED_STEPS: Array<{ step: AgentStep; label: string; at: number }> = [
   { step: "narrating", label: "Tổng hợp hồ sơ thành viên...",      at: 8000 },
 ];
 
-function encodeChunk(chunk: StreamChunk): Uint8Array {
+type ExtendedChatRequestBody = ChatRequestBody & {
+  selected_person_id?: string;
+  mode?: string;
+};
+
+type ExtendedStreamChunk =
+  | StreamChunk
+  | { type: "sources"; sources: unknown[] }
+  | { type: "structured"; data: Record<string, unknown> };
+
+function encodeChunk(chunk: ExtendedStreamChunk): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(chunk) + "\n");
 }
 
@@ -32,9 +42,33 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const DEFAULT_ERROR_MESSAGE = "Có lỗi kết nối với trợ lý AI. Vui lòng thử lại.";
+
+/** Sanitize backend error messages so raw JSON, HTML, or stack traces never leak to UI (FIX-05). */
+function sanitizeErrorMessage(raw: unknown): string {
+  if (typeof raw !== "string") return DEFAULT_ERROR_MESSAGE;
+  const trimmed = raw.trim();
+  if (!trimmed) return DEFAULT_ERROR_MESSAGE;
+  if (
+    trimmed.startsWith("{") ||
+    trimmed.startsWith("[") ||
+    /<[a-z][\s\S]*>/i.test(trimmed) ||
+    /(?:Traceback|Exception:|Error:|^\s+at\s+)/m.test(trimmed)
+  ) {
+    return DEFAULT_ERROR_MESSAGE;
+  }
+  return trimmed.slice(0, 240);
+}
+
 interface BackendResponse {
   answer?: string;
-  sources?: string[];
+  error?: string;
+  sources?: unknown[];
+  structured?: unknown;
+  candidates?: unknown[];
+  person?: unknown;
+  relationship?: unknown;
+  reasoning_steps?: unknown[];
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,7 +101,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: ChatRequestBody;
+  let body: ExtendedChatRequestBody;
   try {
     body = await request.json();
   } catch {
@@ -82,6 +116,8 @@ export async function POST(request: NextRequest) {
     session_id,
     messages: historyMessages = [],
     session_source = "local",
+    selected_person_id,
+    mode,
   } = body;
 
   if (!message?.trim()) {
@@ -113,6 +149,10 @@ export async function POST(request: NextRequest) {
           body: JSON.stringify({
             question: message,
             ...(historyMessages.length > 0 ? { messages: historyMessages } : {}),
+            ...(typeof selected_person_id === "string" && selected_person_id.trim()
+              ? { selected_person_id: selected_person_id.trim() }
+              : {}),
+            ...(typeof mode === "string" && mode.trim() ? { mode: mode.trim() } : {}),
           }),
         });
 
@@ -134,7 +174,18 @@ export async function POST(request: NextRequest) {
           throw new Error(`Backend HTTP ${backendRes.status}`);
         }
 
-        const raw = await backendRes.json() as BackendResponse;
+        const raw = (await backendRes.json()) as BackendResponse;
+        if (typeof raw?.error === "string" && raw.error.trim() && !raw?.answer) {
+          controller.enqueue(
+            encodeChunk({
+              type: "error",
+              message: sanitizeErrorMessage(raw.error),
+              code: "BACKEND_ERROR",
+            })
+          );
+          return;
+        }
+
         if (typeof raw?.answer === "string" && raw.answer.trim()) {
           fullResponseText = raw.answer.trim();
         } else if (typeof raw === "string") {
@@ -144,6 +195,20 @@ export async function POST(request: NextRequest) {
         }
 
         controller.enqueue(encodeChunk({ type: "text", delta: fullResponseText }));
+
+        if (Array.isArray(raw?.sources) && raw.sources.length > 0) {
+          controller.enqueue(encodeChunk({ type: "sources", sources: raw.sources }));
+        }
+
+        const structuredData: Record<string, unknown> = {};
+        if (raw?.structured !== undefined) structuredData.structured = raw.structured;
+        if (raw?.candidates !== undefined) structuredData.candidates = raw.candidates;
+        if (raw?.person !== undefined) structuredData.person = raw.person;
+        if (raw?.relationship !== undefined) structuredData.relationship = raw.relationship;
+        if (raw?.reasoning_steps !== undefined) structuredData.reasoning_steps = raw.reasoning_steps;
+        if (Object.keys(structuredData).length > 0) {
+          controller.enqueue(encodeChunk({ type: "structured", data: structuredData }));
+        }
 
         // ── Server persistence (logged-in + server-source sessions only), via the chat grant ──
         let finalSessionId = session_id ?? "unknown";
@@ -195,7 +260,7 @@ export async function POST(request: NextRequest) {
         controller.enqueue(
           encodeChunk({
             type: "error",
-            message: "Có lỗi kết nối với trợ lý AI. Vui lòng thử lại.",
+            message: DEFAULT_ERROR_MESSAGE,
             code: "BACKEND_ERROR",
           })
         );

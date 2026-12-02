@@ -20,7 +20,7 @@ export const FAQ_CHIPS: FaqChip[] = [
     question: "Sứ mệnh của trang web này là gì?",
     answer: `Trang web **Tộc Phạm Phú** được xây dựng với sứ mệnh lưu giữ và kết nối lịch sử dòng họ Phạm Phú qua nhiều thế hệ.
 
-- **Bảo tồn cội nguồn**: Ghi chép và lưu trữ thông tin về hơn 2.000 thành viên trải dài 13 thế hệ.
+- **Bảo tồn cội nguồn**: Ghi chép và lưu trữ thông tin về 4.031 thành viên trải dài 13 thế hệ.
 - **Kết nối thế hệ**: Giúp các thành viên trong và ngoài nước tìm về cội nguồn, nhận ra quan hệ huyết thống.
 - **Giáo dục lịch sử**: Chia sẻ những câu chuyện, sự kiện và giá trị văn hóa của dòng họ Phạm Phú.
 - **Công nghệ phục vụ truyền thống**: Ứng dụng công nghệ hiện đại để gia phả luôn sống động và dễ tiếp cận.
@@ -115,7 +115,7 @@ Lưu ý: Tôi chỉ trả lời dựa trên dữ liệu gia phả đã có. Vớ
 Nếu tài khoản chờ duyệt quá lâu, hãy liên hệ trực tiếp với **trưởng tộc hoặc quản trị viên** để được hỗ trợ.`,
   },
   {
-    label: "Liên hệ quán trị viên/trưởng tộc như thế nào?",
+    label: "Liên hệ quản trị viên/trưởng tộc như thế nào?",
     question: "Làm thế nào để liên hệ với trưởng tộc hoặc quản trị viên?",
     answer: `Bạn có thể liên hệ với Ban Quản trị dòng họ Phạm Phú qua các kênh sau:
 
@@ -140,7 +140,7 @@ Chúng tôi không lưu trữ mật khẩu dạng văn bản thô — mọi mậ
   {
     label: "Ông Phạm Phú Thứ là ai?",
     question: "Ông Phạm Phú Thứ là ai và vai trò của ông trong lịch sử?",
-    answer: `**Phạm Phú Thứ** (1821 – 1882) là một nhân vật lịch sử nổi bật của dòng họ Phạm Phú và của đất nước Việt Nam:
+    answer: `**Phạm Phú Thứ** (1820 – 1881; Canh Thìn 1820 – 17/12 Âm lịch Tân Tỵ 1881) là một nhân vật lịch sử nổi bật của dòng họ Phạm Phú và của đất nước Việt Nam:
 
 - **Nhà cải cách tiên phong**: Là một trong những quan lại đầu tiên của triều Nguyễn đề xuất canh tân, mở cửa giao lưu với phương Tây.
 - **Nhà ngoại giao**: Từng tham gia phái bộ sứ thần sang Pháp và các nước châu Âu (1863), ghi chép lại trong tác phẩm *Tây hành nhật ký*.
@@ -155,9 +155,9 @@ Chúng tôi không lưu trữ mật khẩu dạng văn bản thô — mọi mậ
     answer: `Dòng họ Phạm Phú có một số ngày lệ quan trọng hàng năm:
 
 - **Giỗ tổ dòng họ**: Ngày lễ lớn nhất, tổ chức tại nhà thờ tộc ở Điện Bàn, Quảng Nam — toàn thể con cháu trong và ngoài nước cùng về tụ họp.
-- **Giỗ cụ Phạm Phú Thứ**: Kỷ niệm ngày mất của danh nhân Phạm Phú Thứ (năm 1882), tổ chức long trọng hàng năm.
+- **Giỗ cụ Phạm Phú Thứ**: Kỷ niệm ngày mất của danh nhân Phạm Phú Thứ (17/12 Âm lịch Tân Tỵ 1881), tổ chức long trọng hàng năm.
 - **Thanh Minh**: Dòng họ tổ chức tảo mộ tổ tiên theo phong tục truyền thống.
-- **Ngày giỗ cá nhân**: Mỗi thành viên trong gia phả đều có ngày giỗ được ghi chép — bạn có thể tra cứu lịch giỗ của từng người qua mục **Sự kiện** trên trang web.
+- **Ngày giỗ cá nhân**: Thông tin ngày giỗ (âm lịch) của các vị tổ tiên và thành viên đã mất được lưu trong hồ sơ hoặc phần ghi chú (tùy dữ liệu gia phả ghi nhận) — bạn có thể tra cứu lịch giỗ của từng người qua mục **Sự kiện** trên trang web.
 
 Để xem lịch giỗ đầy đủ, hãy truy cập mục **Sự kiện & Giỗ họ** sau khi đăng nhập.`,
   },

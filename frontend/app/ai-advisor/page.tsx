@@ -2,15 +2,9 @@ import { chatSessionsEndpoints } from "@/lib/api/endpoints/admin";
 import { serverFetch } from "@/lib/api/server";
 import { getUser } from "@/lib/auth/session";
 import AiLoginRequired from "@/components/AiLoginRequired";
-import AiAdvisorClient from "./AiAdvisorClient";
+import TraCuuAiClient from "@/app/tra-cuu-ai/TraCuuAiClient";
+import type { ServerSessionMeta } from "@/types/ai-advisor";
 import { unstable_rethrow } from "next/navigation";
-
-interface ServerSessionMeta {
-  id: string;
-  title: string | null;
-  created_at: string;
-  updated_at: string;
-}
 
 /** Members-only: anonymous visitors get a login prompt; members get their server-persisted sessions. */
 export default async function AiAdvisorPage() {
@@ -28,5 +22,5 @@ export default async function AiAdvisorPage() {
     console.error({ error }, "Failed to load chat sessions");
   }
 
-  return <AiAdvisorClient isAuthenticated serverSessions={serverSessions} />;
+  return <TraCuuAiClient isAuthenticated serverSessions={serverSessions} />;
 }
