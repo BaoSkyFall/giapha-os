@@ -102,7 +102,7 @@ describe("DashboardDrawer", () => {
   });
 
   it("opens on request with only the active admin group expanded, and closes on Escape", () => {
-    render(<DashboardDrawer displayName="Phạm Phú Quốc Bảo" />);
+    render(<DashboardDrawer displayName="Phạm Phú Minh Anh" />);
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => openDashboardDrawer());
     const dialog = screen.getByRole("dialog", { name: "Menu điều hướng" });

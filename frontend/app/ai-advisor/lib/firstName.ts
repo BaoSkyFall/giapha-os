@@ -2,7 +2,7 @@ const CLAN_SURNAME = ["phạm", "phú"];
 
 /**
  * Name used in the welcome greeting. Members of the clan carry the two-word surname "Phạm Phú",
- * so "Phạm Phú Quốc Bảo" greets as "Quốc Bảo" (as in the design). Any other full name falls back to
+ * so "Phạm Phú Minh Anh" greets as "Minh Anh" (as in the design). Any other full name falls back to
  * its last token ("Nguyễn Văn An" → "An"). Empty input returns null (greeting without a name).
  */
 export function firstName(fullName: string | null | undefined): string | null {

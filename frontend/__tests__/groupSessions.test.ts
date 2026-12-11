@@ -56,7 +56,7 @@ describe("normalizeForSearch", () => {
 
 describe("firstName", () => {
   it("drops the Phạm Phú clan surname", () => {
-    expect(firstName("Phạm Phú Quốc Bảo")).toBe("Quốc Bảo");
+    expect(firstName("Phạm Phú Minh Anh")).toBe("Minh Anh");
   });
   it("falls back to the last token for other names", () => {
     expect(firstName("Nguyễn Văn An")).toBe("An");

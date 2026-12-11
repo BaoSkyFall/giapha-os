@@ -145,24 +145,6 @@ export default function Footer({
           <p className="text-white/50 text-sm">
             © 2026 Hội đồng Gia tộc Phạm Phú. Tất cả quyền được bảo lưu.
           </p>
-          <div className="flex items-center gap-1 text-white/50 text-sm">
-            {/* <a
-              rel="noopener noreferrer"
-              className="hover:text-heritage-gold transition-colors inline-flex items-center"
-            >
-
-              Tộc Phạm Phú
-            </a> */}
-            <span>Made by</span>
-            <a
-              href="https://www.facebook.com/pham.bao.173130/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-heritage-gold transition-colors font-semibold"
-            >
-              Phạm Phú Quốc Bảo
-            </a>
-          </div>
         </div>
       </div>
     </footer>
