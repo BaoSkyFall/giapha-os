@@ -75,7 +75,7 @@ Menu quản trị chia 4 nhóm (**Nội dung**, **Gia phả & Dữ liệu**, **T
 
 ```
 Trình duyệt ──► frontend (Next.js 16, Vercel)
-                 │  /api/v1/*  ──rewrite──►  backend (NestJS 11 + Prisma, /v1/*)
+                 │  /api/v1/*  ──rewrite──►  backend (Rust + Axum, /v1/*)
                  │                              └─► PostgreSQL 16 + pgvector
                  └  /api/chat  ────────────►  AI service (Python, repo rag riêng, :5000)
                                                 └─ đọc dữ liệu gia phả qua backend
@@ -84,16 +84,16 @@ Trình duyệt ──► frontend (Next.js 16, Vercel)
 | Thư mục | Thành phần | Cổng local |
 | --- | --- | --- |
 | `frontend/` | Next.js App Router, Tailwind v4, Vitest, Playwright | 3002 |
-| `backend/` | NestJS 11, Prisma, Jest | 4000 |
+| `backend/` | Rust, Axum, sqlx | 4000 |
 | `docker-compose.yml` | Postgres 16 + pgvector | 5434 |
 | repo rag (riêng) | Trợ lý AI (Flask + LangChain) | 5000 |
 | `deploy/backend/` | Docker Compose cho server production | — |
 
-Tài liệu thêm: biến môi trường ở [docs/deploy/ENVIRONMENT.md](docs/deploy/ENVIRONMENT.md), ghi chú chuyển từ Supabase sang NestJS ở `docs/migration/`, SQL Supabase cũ ở `docs/legacy-supabase/`.
+Tài liệu thêm: biến môi trường ở [docs/deploy/ENVIRONMENT.md](docs/deploy/ENVIRONMENT.md), ghi chú chuyển từ Supabase sang PostgreSQL ở `docs/migration/`, bảng đối chiếu NestJS → Rust ở [backend/PARITY.md](backend/PARITY.md), SQL Supabase cũ ở `docs/legacy-supabase/`.
 
 ## Chạy trên máy cá nhân
 
-Yêu cầu: Node.js 22+, Docker.
+Yêu cầu: Node.js 22+ (frontend), Rust stable (backend), Docker.
 
 1. **Database**
 
@@ -106,9 +106,8 @@ Yêu cầu: Node.js 22+, Docker.
    ```bash
    cd backend
    cp .env.example .env   # điền DATABASE_URL, JWT_ACCESS_SECRET, ...
-   npm ci
-   npx prisma migrate deploy
-   npm run start:dev      # http://localhost:4000/v1/health
+   cargo run -- migrate deploy   # áp dụng backend/prisma/migrations (ghi vào _prisma_migrations)
+   cargo run                     # http://localhost:4000/v1/health
    ```
 
 3. **Frontend**
@@ -122,6 +121,8 @@ Yêu cầu: Node.js 22+, Docker.
 
 4. **Trợ lý AI** (tuỳ chọn): chạy repo rag trên cổng 5000 và đặt `BACK_END_AI_URL=http://localhost:5000` trong `frontend/.env.local`. Không có AI service thì các trang khác vẫn chạy bình thường.
 
+Migration mới: thêm thư mục `backend/prisma/migrations/<YYYYMMDDHHMMSS>_<tên>/migration.sql` (SQL thuần) rồi chạy `cargo run -- migrate deploy`. Lịch sử `_prisma_migrations` cũ được giữ nguyên; `cargo run -- migrate status` cho biết migration nào chưa áp dụng.
+
 ## Kiểm thử
 
 ```bash
@@ -134,9 +135,9 @@ npx playwright test # E2E, cần backend + frontend đang chạy
 
 # backend
 cd backend
-npm run db:seed-test
-npm test
-npm run test:e2e
+cargo run -- seed-test   # tạo lại giapha_test (migrations + dữ liệu mẫu)
+cargo clippy --all-targets -- -D warnings
+cargo test               # unit test + test theo route (cần DATABASE_URL_TEST)
 ```
 
 ## Triển khai

@@ -1,41 +1,38 @@
-# GiaPha OS NestJS API. Built ON the server (Oracle ARM64) from the repo root:
-#   docker compose -f deploy/backend/docker-compose.yml build api migrate
+# GiaPha OS API (Rust + Axum). Built for linux/arm64 by .github/workflows/backend-deploy.yml and
+# loaded on the server. The server has no buildx, so keep this file free of BuildKit-only syntax
+# (RUN --mount): `docker compose build api migrate` there is the fallback of the deploy scripts.
 # Stages:
-#   build   - full deps (incl. dev: nest CLI, prisma CLI); also used by the `migrate` tool service
-#   runtime - production deps + generated Prisma client + dist only
-FROM node:22-bookworm-slim AS base
+#   build   - cargo build --release (dependencies in their own layer, cached by Cargo.lock)
+#   runtime - the binary + prisma/migrations; the `migrate` tool service runs the same image
+FROM rust:1-slim-bookworm AS build
 
 WORKDIR /app
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
+COPY backend/Cargo.toml backend/Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs && touch src/lib.rs \
+  && cargo build --release --locked \
+  && rm -rf src
 
-FROM base AS build
-
-COPY backend/package.json backend/package-lock.json ./
-RUN npm ci
-
-COPY backend/prisma ./prisma
-RUN npx prisma generate
-
-COPY backend/nest-cli.json backend/tsconfig.json backend/tsconfig.build.json ./
 COPY backend/src ./src
-RUN npm run build
+# COPY keeps the checkout mtimes: touch so cargo rebuilds the crate instead of the stub above
+RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin giapha-backend
 
-FROM base AS runtime
+FROM debian:bookworm-slim AS runtime
 
+# ca-certificates: outbound HTTPS (OTP gateway, Cloudinary, Telegram); curl: compose healthcheck
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --uid 1000 --create-home app
+
+WORKDIR /app
 ENV NODE_ENV=production
 
-COPY backend/package.json backend/package-lock.json ./
-# --ignore-scripts: @prisma/client's postinstall needs the prisma CLI (dev dep); the generated
-# client is copied from the build stage instead.
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+COPY --from=build /app/target/release/giapha-backend /usr/local/bin/giapha-backend
+# `giapha-backend migrate deploy` reads ./prisma/migrations
+COPY backend/prisma/migrations ./prisma/migrations
 
-COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=build /app/dist ./dist
-
-USER node
+USER app
 EXPOSE 4000
 
-CMD ["node", "dist/main.js"]
+CMD ["giapha-backend"]

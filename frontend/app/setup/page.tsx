@@ -67,14 +67,14 @@ export default async function SetupPage() {
                   </li>
                   <li className="leading-relaxed">
                     Áp dụng cấu trúc bảng:{" "}
-                    <code>cd backend &amp;&amp; npx prisma migrate deploy</code>{" "}
+                    <code>cd backend &amp;&amp; cargo run -- migrate deploy</code>{" "}
                     (hoặc bấm{" "}
                     <strong className="text-indigo-600">Copy Mã SQL</strong> ở
                     bên dưới và chạy bằng <code>psql</code>).
                   </li>
                   <li className="leading-relaxed">
                     Khởi động backend:{" "}
-                    <code>npm --prefix backend run start:dev</code>.
+                    <code>cd backend &amp;&amp; cargo run</code>.
                   </li>
                   <li className="leading-relaxed">
                     Quay lại đây và <strong>Tải lại trang</strong> (hoặc bấm

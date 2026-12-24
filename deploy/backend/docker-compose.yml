@@ -62,11 +62,7 @@ services:
     ports:
       - "127.0.0.1:${API_HOST_PORT:-4310}:4000"
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          'node -e "fetch(''http://127.0.0.1:4000/v1/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
-        ]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:4000/v1/health"]
       interval: 1m
       timeout: 5s
       retries: 5
@@ -77,7 +73,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/backend/Dockerfile
-      target: build
+      target: runtime
     profiles: ["tools"]
     logging: *default-logging
     env_file: *runtime-env
@@ -86,7 +82,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: ["npx", "prisma", "migrate", "deploy"]
+    command: ["giapha-backend", "migrate", "deploy"]
 
   dozzle:
     image: amir20/dozzle:v11.5.0

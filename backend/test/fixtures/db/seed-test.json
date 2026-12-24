@@ -1,5 +1,5 @@
 {
-  "_comment": "Synthetic fixtures for giapha_test (scripts/db/seed-test.ts). Test-only accounts and PINs; no production data. Hashes are generated at seed time as bcrypt $2a$ (cost 10); sampled real hashes (default PIN only, ids anonymized) are added at seed time when giapha is available and are never written to this file.",
+  "_comment": "Synthetic fixtures for giapha_test (`giapha-backend seed-test`). Test-only accounts and PINs; no production data. Hashes are generated at seed time as bcrypt $2a$ (cost 10); sampled real hashes (default PIN only, ids anonymized) are added at seed time when giapha is available and are never written to this file.",
   "users": [
     { "id": "00000000-0000-4000-8000-000000000001", "email": "admin@fixture.test", "pin": "135790", "role": "admin", "is_active": true, "phone": "+84900000001", "email_confirmed": true, "full_name": "Admin Fixture" },
     { "id": "00000000-0000-4000-8000-000000000002", "email": "editor@fixture.test", "pin": "246801", "role": "editor", "is_active": true, "phone": null, "email_confirmed": true, "full_name": "Editor Fixture" },

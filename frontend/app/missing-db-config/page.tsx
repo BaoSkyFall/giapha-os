@@ -32,7 +32,7 @@ export default function MissingDBConfigPage() {
               </h2>
               <p className="text-stone-500 font-medium">
                 Ứng dụng hiện chưa được cấu hình biến môi trường kết nối đến
-                máy chủ backend (NestJS).
+                máy chủ backend.
               </p>
             </div>
           </div>
@@ -46,7 +46,7 @@ export default function MissingDBConfigPage() {
 
               <ol className="list-decimal list-inside space-y-4 text-stone-600">
                 <li className="leading-relaxed">
-                  Khởi động backend: <code>npm --prefix backend run start:dev</code>.
+                  Khởi động backend: <code>cd backend &amp;&amp; cargo run</code>.
                 </li>
                 <li className="leading-relaxed">
                   Lấy giá trị <b>JWT_ACCESS_SECRET</b> trong file{" "}

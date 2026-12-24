@@ -40,7 +40,8 @@ Runbook: [`deploy/backend/README.md`](../../deploy/backend/README.md).
 
 ## Backend runtime (written to runtime/.env)
 
-`backend/src/config/env.ts` plus the keys read directly from `process.env`.
+`backend/src/config.rs` plus the keys read from the environment at request time (same names and
+defaults as the former NestJS backend).
 
 | Name | Secret or variable | Required? | Example / default | How to generate | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -96,9 +97,8 @@ Not set in production: `DATABASE_URL_RAW`, `DATABASE_URL_TEST`, `OTP_STUB_CODE` 
 
 No GitHub values needed. The job uses a `pgvector/pgvector:pg16` service container and throwaway
 in-workflow values (`JWT_ACCESS_SECRET`, `CHAT_GRANT_SECRET`, `OTP_CODE_SALT`), seeds `giapha_test`
-with `npm run test:ci:setup` and sets `SKIP_PROD_DB_TESTS=1` (skips the specs that need the
-restored prod copy `giapha`: password-compat, ops-migrate-default-password, vector-search parity,
-search-snapshot parity).
+with `cargo run -- seed-test` and sets `SKIP_PROD_DB_TESTS=1` (skips the tests that need the
+restored prod copy `giapha`: real-hash password check, vector-search parity, search-snapshot parity).
 
 ## Vercel (frontend)
 
