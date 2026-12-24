@@ -43,8 +43,8 @@ backup_file="$(cat "$backup_record")"
 echo "Created and validated backup: $backup_file"
 bash "$SCRIPT_DIR/rehearse-postgres-restore.sh" "$backup_file"
 
-compose_cmd run --rm migrate npx prisma migrate deploy
-compose_cmd run --rm migrate npx prisma migrate status
+compose_cmd run --rm migrate giapha-backend migrate deploy
+compose_cmd run --rm migrate giapha-backend migrate status
 
 persons_rows="$(persons_row_count)"
 if [ "$persons_rows" = "0" ]; then

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sourced by the other deploy scripts: resolves GIAPHA_* paths, loads runtime/.env and fails
-# fast on missing or unsafe production values (mirrors backend/src/config/env.ts).
+# fast on missing or unsafe production values (mirrors backend/src/config.rs).
 set -euo pipefail
 
 GIAPHA_APP_DIR="${GIAPHA_APP_DIR:-/srv/giapha/backend}"

@@ -41,8 +41,8 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/giapha_test
       DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/giapha_test
-      # No restored prod copy (`giapha`) in CI: password-compat, ops-migrate-default-password,
-      # vector-search parity and the search-snapshot parity are skipped.
+      # No restored prod copy (`giapha`) in CI: the real-hash password check, vector-search
+      # parity and the search-snapshot parity are skipped.
       SKIP_PROD_DB_TESTS: "1"
       JWT_ACCESS_SECRET: ci-only-jwt-access-secret-0123456789abcdef
       CHAT_GRANT_SECRET: ci-only-chat-grant-secret-0123456789abcdef
@@ -50,19 +50,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
 
-      - run: npm ci
-      - run: npx prisma generate
-      - run: npm run build
-      # giapha_test := fresh DB + prisma migrate deploy (0_baseline: extensions + search_path)
-      # + fixtures. Pure Prisma over DATABASE_URL: no docker exec / psql needed.
-      - run: npm run test:ci:setup
-      - run: npm test -- --runInBand
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            backend/target
+          key: backend-cargo-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}
+
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo build --locked
+      # giapha_test := fresh DB + migrations (0_baseline: extensions + search_path) + fixtures,
+      # over DATABASE_URL: no docker exec / psql needed.
+      - run: cargo run --locked -- seed-test
+      - run: cargo test --locked
 
   deploy:
     needs: backend-ci
@@ -82,7 +86,7 @@ jobs:
       API_DOMAIN: ${{ secrets.API_DOMAIN || vars.API_DOMAIN || 'api.tocphamphu.com' }}
       LOGS_DOMAIN: ${{ secrets.LOGS_DOMAIN || vars.LOGS_DOMAIN || 'logs.tocphamphu.com' }}
       GIT_SHA: ${{ github.sha }}
-      # ---- backend runtime (backend/src/config/env.ts + direct process.env reads) ----
+      # ---- backend runtime (backend/src/config.rs + the keys read at request time) ----
       NODE_ENV: ${{ secrets.NODE_ENV || vars.NODE_ENV || 'production' }}
       FRONTEND_ORIGIN: ${{ secrets.FRONTEND_ORIGIN || vars.FRONTEND_ORIGIN || 'https://tocphamphu.com' }}
       APP_BASE_URL: ${{ secrets.APP_BASE_URL || vars.APP_BASE_URL }}

@@ -6,7 +6,7 @@
 #   seed-from-dump.sh [--force] [--password-checksum <md5>] /path/to/giapha-transformed.dump
 #
 # The expected password checksum can also be given as EXPECTED_PASSWORD_CHECKSUM. It is the
-# `password_checksum` recorded locally by `npm run db:password-gate` (backend/.db-state.json):
+# users `id:password_hash` checksum of the local database the dump was taken from:
 #   md5(string_agg(id::text || ':' || coalesce(password_hash, ''), ',' ORDER BY id)) over public.users
 #
 # Refuses to run when public.persons already has rows, unless --force. A validated safety backup
@@ -100,8 +100,8 @@ if [ "$baseline_applied" != "1" ]; then
   false
 fi
 # Applies any migration newer than the dump, then must report the schema up to date.
-compose_cmd run --rm migrate npx prisma migrate deploy
-compose_cmd run --rm migrate npx prisma migrate status
+compose_cmd run --rm migrate giapha-backend migrate deploy
+compose_cmd run --rm migrate giapha-backend migrate status
 
 users_count="$(db_val "SELECT count(*) FROM public.users")"
 actual_checksum="$(db_val "SELECT md5(string_agg(id::text || ':' || coalesce(password_hash, ''), ',' ORDER BY id)) FROM public.users")"

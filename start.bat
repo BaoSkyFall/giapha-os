@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================================
 REM  Gia Pha OS - start the whole local stack in one go
-REM    Postgres (docker, :5434) -> Backend NestJS (:4000) -> AI Flask (:5000)
+REM    Postgres (docker, :5434) -> Backend Rust/Axum (:4000) -> AI Flask (:5000)
 REM    -> Frontend Next.js (:3002)
 REM  Ports 4000 / 5000 / 3002 are freed first if something is already using them.
 REM  Each service runs in its own window; close a window (or Ctrl+C) to stop it.
@@ -74,13 +74,9 @@ goto :wait_pg
 echo [postgres] healthy on :5434
 
 REM --- 3. Backend --------------------------------------------------------------
-if not exist "%ROOT%\backend\node_modules" (
-  echo [backend] installing dependencies...
-  pushd "%ROOT%\backend" & call npm install & popd
-)
-echo [backend] starting on :%BACKEND_PORT% ...
-start "giapha-backend :%BACKEND_PORT%" /D "%ROOT%\backend" cmd /k "set GIAPHA_STACK=backend&& npm run start:dev"
-call :waithttp "http://localhost:%BACKEND_PORT%/v1/health" backend 90
+echo [backend] starting on :%BACKEND_PORT% (the first run compiles the backend) ...
+start "giapha-backend :%BACKEND_PORT%" /D "%ROOT%\backend" cmd /k "set GIAPHA_STACK=backend&& cargo run"
+call :waithttp "http://localhost:%BACKEND_PORT%/v1/health" backend 900
 if errorlevel 1 goto :fail
 
 REM --- 4. AI service -----------------------------------------------------------

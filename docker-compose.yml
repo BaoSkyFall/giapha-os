@@ -2,8 +2,8 @@
 # Image: pgvector/pgvector:pg16 (Postgres 16 + pgvector; prod keeps `documents` embeddings).
 # Host port defaults to 5434 because 5433/5432 are taken by native PostgreSQL services on the
 # primary dev machine; override with POSTGRES_HOST_PORT.
-# The prod dump directory is mounted read-only for backend/scripts/db/restore-raw.sh
-# (override with GIAPHA_DUMPS_DIR).
+# The prod dump directory is mounted read-only so a dump can be restored with pg_restore
+# inside the container (override with GIAPHA_DUMPS_DIR).
 services:
   postgres:
     image: pgvector/pgvector:pg16

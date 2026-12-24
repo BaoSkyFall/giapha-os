@@ -1,6 +1,6 @@
 # Backend Deployment (giapha-backend)
 
-Production deploy of the NestJS + Prisma API to the shared Oracle ARM64 host (Ubuntu, host nginx,
+Production deploy of the Rust + Axum API to the shared Oracle ARM64 host (Ubuntu, host nginx,
 certbot, docker compose). **The host also runs other production apps: these scripts only touch
 `/srv/giapha/backend`, the compose project `giapha-backend` (+ its `giapha-backend-api:<sha>` /
 `giapha-backend-migrate:<sha>` images), the nginx site `/etc/nginx/sites-available/giapha-backend`
@@ -13,7 +13,7 @@ Every GitHub Environment / Vercel value is listed in [`docs/deploy/ENVIRONMENT.m
 | Piece | Where |
 | --- | --- |
 | Public entrypoint | host nginx: `api.tocphamphu.com` (API), `logs.tocphamphu.com` (Dozzle, basic auth), behind Cloudflare (proxied, SSL Full (strict)) |
-| API container | `127.0.0.1:4310` -> container `4000` (`node dist/main.js`, user `node`), image `giapha-backend-api:<git sha>` |
+| API container | `127.0.0.1:4310` -> container `4000` (`giapha-backend`, user `app`), image `giapha-backend-api:<git sha>` |
 | Dozzle | `amir20/dozzle:v11.5.0` on `127.0.0.1:8095`, filtered to `com.docker.compose.project=giapha-backend` containers only |
 | Postgres | `pgvector/pgvector:pg16`, **not published**; compose network only; volume `giapha-backend_postgres_data` |
 | AI service (existing, systemd `rag-chatbot`) | host `0.0.0.0:5000`; the API reaches it at `http://host.docker.internal:5000` (`extra_hosts: host-gateway`) |
@@ -48,9 +48,9 @@ route), so nginx's peer is a Vercel/Cloudflare address, never the user.
 `.github/workflows/backend-deploy.yml` on push to `main` (paths `backend/**`, `deploy/backend/**`,
 the workflow) or manual dispatch:
 
-1. **backend-ci**: `npm ci`, `prisma generate`, `npm run build`, `npm run test:ci:setup` (fresh
-   `giapha_test` on the pgvector service container via `prisma migrate deploy` + fixtures),
-   `npm test -- --runInBand` with `SKIP_PROD_DB_TESTS=1`.
+1. **backend-ci**: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo build`,
+   `cargo run -- seed-test` (fresh `giapha_test` on the pgvector service container: migrations +
+   fixtures), `cargo test` with `SKIP_PROD_DB_TESTS=1`.
 2. **deploy** (GitHub Environment `environment`): validates every value (incl. the known_hosts
    host field), writes the runtime `.env`, `git archive`s only `backend`, `deploy/backend` and the
    workflow, uploads into private `mktemp` files in `runtime/` (removed by a trap) and, under `flock`:
@@ -58,7 +58,7 @@ the workflow) or manual dispatch:
    2. **`deploy.sh`** (rollback scope: on failure the `repo` symlink goes back): compose config ->
       build `api` + `migrate` tagged `<sha>` (on the server, arm64) -> `up -d postgres` ->
       `backup-postgres.sh` (pg_dump + `validate-postgres-backup.sh`) -> `rehearse-postgres-restore.sh`
-      (throwaway DB, public table count must match the archive) -> `prisma migrate deploy` +
+      (throwaway DB, public table count must match the archive) -> `giapha-backend migrate deploy` +
       `status` -> **if `persons` is missing/empty: api is NOT started, `deploy-status=awaiting-seed`,
       exit 0** -> `up -d api dozzle` -> `verify.sh` (4310/8095 loopback only, postgres unpublished,
       `GET http://127.0.0.1:4310/v1/health`). If verify fails, the previous `giapha-backend-api:<previous-sha>`
@@ -98,21 +98,21 @@ Prerequisites on the server (once, by hand): docker + compose plugin, nginx with
    # local machine; write inside the container + docker cp (a shell redirect can corrupt binary output on Windows)
    docker exec giapha-postgres pg_dump -U postgres -d giapha -Fc -f /tmp/giapha-transformed.dump
    docker cp giapha-postgres:/tmp/giapha-transformed.dump ./giapha-transformed.dump
-   cd backend && npm run db:password-gate -- --recheck        # must PASS; prints no hashes
-   node -p "require('./.db-state.json').password_checksum"    # expected checksum (md5 over id:hash)
+   # expected checksum (md5 over id:hash; prints no hashes)
+   docker exec giapha-postgres psql -U postgres -d giapha -Atc "SELECT md5(string_agg(id::text || ':' || coalesce(password_hash, ''), ',' ORDER BY id)) FROM public.users"
    scp -P <port> giapha-transformed.dump ubuntu@<host>:/srv/giapha/backend/backups/
    ```
    On the server:
    ```bash
    cd /srv/giapha/backend/repo
    bash deploy/backend/scripts/seed-from-dump.sh \
-     --password-checksum <md5-from-.db-state.json> \
+     --password-checksum <md5-from-the-local-database> \
      /srv/giapha/backend/backups/giapha-transformed.dump
    ```
    It validates the archive, checks that its `0_baseline` checksum equals this release's
    `migration.sql` sha256, refuses when `persons` already has rows (unless `--force`), takes a
    validated safety backup, stops the api, drops/recreates the DB (search_path re-applied),
-   `pg_restore --exit-on-error --no-owner --no-acl`, runs `prisma migrate deploy` + `status`,
+   `pg_restore --exit-on-error --no-owner --no-acl`, runs `giapha-backend migrate deploy` + `status`,
    compares the users `id:password_hash` checksum, then starts api + dozzle, runs `verify.sh` and
    sets `deploy-status=deployed`. On failure it prints the exact restore command for the safety backup.
 5. **Cloudflare grey -> orange**: only after the certificate exists and step 4 passed, switch both
@@ -125,7 +125,7 @@ Prerequisites on the server (once, by hand): docker + compose plugin, nginx with
    shows real client IPs (not Vercel's) for auth requests.
 
 Check once that the api container reaches the AI service (Oracle images ship restrictive iptables
-INPUT rules): `docker compose -p giapha-backend exec api node -e "fetch('http://host.docker.internal:5000/').then(r=>console.log(r.status))"`.
+INPUT rules): `docker compose -p giapha-backend exec api curl -s -o /dev/null -w '%{http_code}\n' http://host.docker.internal:5000/`.
 
 ## Manual operations
 
@@ -185,14 +185,30 @@ set -a; . /srv/giapha/backend/runtime/deploy.env; set +a   # only for nginx/cert
 - The postgres init SQL (`deploy/backend/postgres/init/01-extensions.sql`, copied to
   `/srv/giapha/backend/postgres-init/`) only runs on an empty volume: `extensions` schema +
   pgcrypto, pg_trgm/unaccent/vector in `public`, `search_path = public, extensions`.
-- `.gitattributes` forces LF for `*.sh`, `deploy/**`, the workflow and Prisma migrations (Prisma
-  checksums `migration.sql` byte for byte).
+- `.gitattributes` forces LF for `*.sh`, `deploy/**`, the workflow and the migrations
+  (`_prisma_migrations` stores the sha256 of each `migration.sql`, byte for byte).
 - Do not commit runtime `.env`, htpasswd files, dumps, certificates or private keys.
+
+## Migrations
+
+- SQL migrations live in `backend/prisma/migrations/<name>/migration.sql` and are copied into the
+  image. `giapha-backend migrate deploy` applies the pending ones in name order (each file sent
+  as one statement batch, as Prisma did) and records them in `public._prisma_migrations` with the
+  same columns and sha256 checksum Prisma wrote, so the history created by the NestJS/Prisma
+  backend stays valid. A migration that failed earlier stops the deploy until it is resolved.
+  `giapha-backend migrate status` exits 1 while anything is pending or failed.
+- New migration: add a directory `backend/prisma/migrations/<YYYYMMDDHHMMSS>_<name>/` with a
+  plain-SQL `migration.sql`; the next deploy applies it.
+- The image is built on the server. The first build compiles every dependency (several minutes
+  on the ARM host); later builds reuse the BuildKit cache mounts.
+- First deploy after the NestJS image: if `verify.sh` fails, `deploy.sh` restarts the previous
+  (NestJS) api image with this release's compose file. That image has no `curl`, so Docker shows
+  the container as `unhealthy`; it serves normally (nothing depends on the container health state).
 
 ## Login history (`login_events`)
 
 - Migration `20261202000000_login_events` adds the `login_events` table only (additive). The
-  normal deploy applies it with `prisma migrate deploy`. Rolling back the api image with
+  normal deploy applies it with `giapha-backend migrate deploy`. Rolling back the api image with
   `rollback-release.sh` is safe: the older api simply ignores the extra table.
 - Every login attempt (success and failure) and every admin session action (revoke one/all,
   lock/unlock) writes a row. Failed attempts on phone numbers with no account are kept with the
@@ -205,7 +221,6 @@ set -a; . /srv/giapha/backend/runtime/deploy.env; set +a   # only for nginx/cert
   in batches of 5k under `pg_try_advisory_xact_lock`. Log line:
   `{"event":"login_events.purge","deleted":N,"durationMs":M}`. Failures log
   `login_events.purge_failed`.
-- `npm run db:schema-diff` against a pre-cutover dump now also shows `login_events` (expected).
 - Weekly spot check:
 
   ```sql
