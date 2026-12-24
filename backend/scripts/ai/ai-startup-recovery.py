@@ -5,7 +5,7 @@ AI startup recovery (plan 7.9, AC 30):
 
 The script owns both processes: it starts an AI instance and a backend instance on spare ports
 (default AI :5002, backend :4200 on DATABASE_URL_E2E, falling back to DATABASE_URL) and stops
-exactly those process trees at the end. Requires `npm run build` (runs dist/main.js).
+exactly those process trees at the end. Requires `cargo build --release` (runs target/release/giapha-backend).
 Keys come from the environment or backend/.env and are never printed.
 
 Usage: <rag>/venv/Scripts/python.exe backend/scripts/ai/ai-startup-recovery.py
@@ -103,7 +103,7 @@ def main() -> int:
             failures.append("AI reported data_source=db while the backend was down")
 
         with open(logs / "startup-recovery-backend.log", "wb") as be_log:
-            procs.append(subprocess.Popen(["node", "dist/main.js"], cwd=BACKEND_DIR, env=be_env,
+            procs.append(subprocess.Popen([os.path.join(BACKEND_DIR, "target", "release", "giapha-backend")], cwd=BACKEND_DIR, env=be_env,
                                           stdout=be_log, stderr=subprocess.STDOUT))
         t0 = time.monotonic()
         recovered = None

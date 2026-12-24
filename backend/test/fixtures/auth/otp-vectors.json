@@ -1,5 +1,5 @@
 {
-  "_comment": "Captured from frontend/utils/auth/{otp,reset-grant,phone}.ts with a fixed TEST salt (not prod). Regenerate via scripts/auth/capture-otp-vectors.ts.",
+  "_comment": "Captured from frontend/utils/auth/{otp,reset-grant,phone}.ts with a fixed TEST salt (not prod).",
   "salt": "giapha-test-otp-salt",
   "hashOtpCode": [
     {

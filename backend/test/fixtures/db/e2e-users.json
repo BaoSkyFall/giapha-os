@@ -1,5 +1,5 @@
 {
-  "_comment": "Synthetic accounts added to giapha_e2e (template of giapha) by scripts/db/seed-e2e-users.ts for Playwright. Test-only PINs; prod users/hashes are untouched.",
+  "_comment": "Synthetic accounts added to giapha_e2e (template of giapha) by `giapha-backend seed-e2e` for Playwright. Test-only PINs; prod users/hashes are untouched.",
   "users": [
     {
       "id": "e2e00000-0000-4000-8000-000000000001",
