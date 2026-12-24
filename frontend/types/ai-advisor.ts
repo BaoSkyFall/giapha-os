@@ -2,7 +2,7 @@
 // AI Advisor — Shared Type Definitions (contract v1)
 //
 // Source of truth for the structured answer contract, together with the runtime Zod schema in
-// `frontend/lib/ai/structured.ts`. Mirrored by `backend/src/chat-sessions/structured.schema.ts`
+// `frontend/lib/ai/structured.ts`. Mirrored by `backend/src/structured.rs`
 // and rag `genealogy/contract.py`. Shared fixtures (byte-identical in all three places):
 // `frontend/__tests__/fixtures/structured/*.json`.
 // ============================================================
@@ -269,7 +269,7 @@ export interface ChatAppendMessage {
   structured?: StructuredAnswerPayload;
 }
 
-/** Server-persisted (NestJS chat_sessions) sessions. */
+/** Server-persisted (backend chat_sessions) sessions. */
 export const SERVER_SESSION_SOURCE = "server";
 /**
  * Pre-migration name of the server source, still present in sessions stored in browser

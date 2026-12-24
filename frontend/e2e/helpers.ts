@@ -43,7 +43,7 @@ interface FixtureUser {
   full_name: string;
 }
 
-// Synthetic accounts seeded into giapha_e2e by `npm --prefix backend run db:seed-e2e`.
+// Synthetic accounts seeded into giapha_e2e by `cargo run -- seed-e2e` (in backend/).
 const FIXTURE = path.resolve(__dirname, "..", "..", "backend", "test", "fixtures", "db", "e2e-users.json");
 const users = (JSON.parse(fs.readFileSync(FIXTURE, "utf8")) as { users: FixtureUser[] }).users;
 
@@ -78,7 +78,7 @@ export async function loginViaUi(page: Page, role: Role): Promise<void> {
   }
 }
 
-/** JSON call to the NestJS API through the frontend /api/v1 rewrite with the page's cookies. */
+/** JSON call to the backend API through the frontend /api/v1 rewrite with the page's cookies. */
 export async function api<T = unknown>(
   request: APIRequestContext,
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",

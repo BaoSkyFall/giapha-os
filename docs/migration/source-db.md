@@ -1,5 +1,10 @@
 # Source database (production Supabase) — migration facts
 
+> Historical record of the Supabase -> PostgreSQL cutover (done). The `npm run db:*` commands and
+> `backend/scripts/db/*` files named below were removed together with the NestJS backend; they are
+> in the git history before the Rust port. Migrations are now applied with
+> `giapha-backend migrate deploy` (see `deploy/backend/README.md`).
+
 Plan: `.omc/plans/supabase-to-nestjs-migration.md`, Phase 1. This file lists facts only.
 It contains no credentials and no personal data: no emails, phones, hashes or PINs.
 

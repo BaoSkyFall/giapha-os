@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Runs against an already started stack (no webServer here, so the destructive flows can never
  * hit the real `giapha` DB by accident):
- *   backend  : NestJS on DATABASE_URL=giapha_e2e (`npm run db:seed-e2e` first), e.g. PORT=4100
+ *   backend  : backend on DATABASE_URL=giapha_e2e (`cargo run -- seed-e2e` first), e.g. PORT=4100
  *   AI       : rag on :5001 with AI_DATA_SOURCE_URL pointing at that backend
  *   frontend : `next dev --port 3002` with BACKEND_INTERNAL_URL / BACK_END_AI_URL pointing at both
  * Accounts are the synthetic users in backend/test/fixtures/db/e2e-users.json.

@@ -12,7 +12,7 @@
 };
 
 // Tokens for server-side search against the normalized `name_search` column
-// (generated column, see backend/src/persons/text-search.ts). Mirrors normalizeForSearch so that
+// (generated column, see backend/src/util.rs). Mirrors normalizeForSearch so that
 // `name_search ILIKE '%token%'` for every token === the JS matchesSearchQuery.
 export const tokenizeForSearch = (value: string | null | undefined): string[] =>
   normalizeForSearch(value).split(" ").filter(Boolean);

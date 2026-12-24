@@ -1,7 +1,7 @@
 /**
  * Structured answer contract v1 — runtime validation (SOURCE OF TRUTH).
  *
- * Mirrors: `backend/src/chat-sessions/structured.schema.ts` (same Zod schema, copied) and rag
+ * Mirrors: `backend/src/structured.rs` (same schema) and rag
  * `genealogy/contract.py`. Shared byte-identical fixtures live in
  * `frontend/__tests__/fixtures/structured/`. Change this file first, then the mirrors + fixtures.
  *
