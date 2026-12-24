@@ -23,7 +23,7 @@ frontend/out/
 
 # production
 /build
-backend/dist/
+backend/target/
 
 # misc
 .DS_Store

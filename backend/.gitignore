@@ -1,7 +1,5 @@
-node_modules/
-dist/
+target/
 .env
 .db-state.json
-*.tsbuildinfo
 .tmp/
 test/fixtures/ai-parity-snapshot.json
