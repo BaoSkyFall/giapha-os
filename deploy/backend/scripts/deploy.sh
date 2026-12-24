@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Production deploy (run from the active release dir, see .github/workflows/backend-deploy.yml):
-# config -> build (images tagged GIT_SHA) -> up postgres -> backup + validate + restore rehearsal
+# config -> images tagged GIT_SHA (loaded by the workflow, built here if missing) -> up postgres -> backup + validate + restore rehearsal
 # -> migrate deploy + status -> [awaiting seed? stop here] -> up api dozzle -> verify
 # (on failure: restart the previous release's api image) -> prune old backups.
 # There is no bootstrap/seed step: the initial data load is the one-time seed-from-dump.sh.
@@ -33,7 +33,10 @@ install -d -m 755 "$GIAPHA_APP_DIR/postgres-init"
 install -m 644 "$REPO_DIR"/deploy/backend/postgres/init/*.sql "$GIAPHA_APP_DIR/postgres-init/"
 
 compose_cmd config >/dev/null
-compose_cmd build api migrate
+if ! docker image inspect "giapha-backend-api:$GIT_SHA" "giapha-backend-migrate:$GIT_SHA" >/dev/null 2>&1; then
+  echo "Images of $GIT_SHA were not loaded; building them here (slow)"
+  compose_cmd build api migrate
+fi
 compose_cmd up -d postgres
 
 backup_record="$(mktemp)"

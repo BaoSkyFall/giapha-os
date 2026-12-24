@@ -1,18 +1,21 @@
-# GiaPha OS API (Rust + Axum). Built ON the server (Oracle ARM64) from the repo root:
-#   docker compose -f deploy/backend/docker-compose.yml build api migrate
+# GiaPha OS API (Rust + Axum). Built for linux/arm64 by .github/workflows/backend-deploy.yml and
+# loaded on the server. The server has no buildx, so keep this file free of BuildKit-only syntax
+# (RUN --mount): `docker compose build api migrate` there is the fallback of the deploy scripts.
 # Stages:
-#   build   - cargo build --release (registry and target dir kept in BuildKit cache mounts)
+#   build   - cargo build --release (dependencies in their own layer, cached by Cargo.lock)
 #   runtime - the binary + prisma/migrations; the `migrate` tool service runs the same image
 FROM rust:1-slim-bookworm AS build
 
 WORKDIR /app
 
 COPY backend/Cargo.toml backend/Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs && touch src/lib.rs \
+  && cargo build --release --locked \
+  && rm -rf src
+
 COPY backend/src ./src
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/app/target \
-    cargo build --release --locked --bin giapha-backend \
-  && cp target/release/giapha-backend /usr/local/bin/giapha-backend
+# COPY keeps the checkout mtimes: touch so cargo rebuilds the crate instead of the stub above
+RUN touch src/main.rs src/lib.rs && cargo build --release --locked --bin giapha-backend
 
 FROM debian:bookworm-slim AS runtime
 
@@ -25,7 +28,7 @@ RUN apt-get update \
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=build /usr/local/bin/giapha-backend /usr/local/bin/giapha-backend
+COPY --from=build /app/target/release/giapha-backend /usr/local/bin/giapha-backend
 # `giapha-backend migrate deploy` reads ./prisma/migrations
 COPY backend/prisma/migrations ./prisma/migrations
 

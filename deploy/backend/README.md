@@ -50,13 +50,14 @@ the workflow) or manual dispatch:
 
 1. **backend-ci**: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo build`,
    `cargo run -- seed-test` (fresh `giapha_test` on the pgvector service container: migrations +
-   fixtures), `cargo test` with `SKIP_PROD_DB_TESTS=1`.
+   fixtures), `cargo test` with `SKIP_PROD_DB_TESTS=1`. In parallel **image** builds the ARM64 image
+   and smoke-tests it (migrate + health). Both also run on pull requests; deploy only on `main`.
 2. **deploy** (GitHub Environment `environment`): validates every value (incl. the known_hosts
    host field), writes the runtime `.env`, `git archive`s only `backend`, `deploy/backend` and the
    workflow, uploads into private `mktemp` files in `runtime/` (removed by a trap) and, under `flock`:
    1. unpacks to `releases/<sha>` and swaps the `repo` symlink;
    2. **`deploy.sh`** (rollback scope: on failure the `repo` symlink goes back): compose config ->
-      build `api` + `migrate` tagged `<sha>` (on the server, arm64) -> `up -d postgres` ->
+      `api` + `migrate` images tagged `<sha>` (loaded by the workflow) -> `up -d postgres` ->
       `backup-postgres.sh` (pg_dump + `validate-postgres-backup.sh`) -> `rehearse-postgres-restore.sh`
       (throwaway DB, public table count must match the archive) -> `giapha-backend migrate deploy` +
       `status` -> **if `persons` is missing/empty: api is NOT started, `deploy-status=awaiting-seed`,
@@ -199,8 +200,8 @@ set -a; . /srv/giapha/backend/runtime/deploy.env; set +a   # only for nginx/cert
   `giapha-backend migrate status` exits 1 while anything is pending or failed.
 - New migration: add a directory `backend/prisma/migrations/<YYYYMMDDHHMMSS>_<name>/` with a
   plain-SQL `migration.sql`; the next deploy applies it.
-- The image is built on the server. The first build compiles every dependency (several minutes
-  on the ARM host); later builds reuse the BuildKit cache mounts.
+- The workflow builds the image on an ARM64 GitHub runner and loads it on the server, which has no
+  buildx. `deploy.sh` builds it on the server only when the image is missing (slow on 2 cores).
 - First deploy after the NestJS image: if `verify.sh` fails, `deploy.sh` restarts the previous
   (NestJS) api image with this release's compose file. That image has no `curl`, so Docker shows
   the container as `unhealthy`; it serves normally (nothing depends on the container health state).
